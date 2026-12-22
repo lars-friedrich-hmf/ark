@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/terms/" xmlns:opds="https://specs.opds.io/opds-1.2">
+  <id>00000000-0000-0000-0000-000000000000</id>
+  <title>All Entries</title>
+  <entry>
+    <id>urn:uuid:11111111-1111-1111-1111-111111111111</id>
+    <title>Beispielwiki Garten</title>
+    <updated>2026-10-16T00:00:00Z</updated>
+    <summary>Eigenes Testarchiv zum Thema Garten</summary>
+    <language>deu</language>
+    <name>beispielwiki_de_garten</name>
+    <flavour>mini</flavour>
+    <articleCount>3</articleCount>
+    <mediaCount>1</mediaCount>
+    <link rel="http://opds-spec.org/image/thumbnail" href="/catalog/v2/illustration/11111111-1111-1111-1111-111111111111/?size=48" type="image/png;width=48;height=48;scale=1"/>
+    <link type="text/html" href="/content/beispielwiki_de_garten_mini_2026-10" />
+    <dc:issued>2026-10-16T00:00:00Z</dc:issued>
+  </entry>
+</feed>

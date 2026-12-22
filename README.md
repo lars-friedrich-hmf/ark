@@ -1,0 +1,479 @@
+# ARK
+
+ARK ist ein Wissensportal für zu Hause, das ohne Internet funktioniert. Es läuft auf einem eigenen Gerät im Heimnetz, zum Beispiel auf einem NAS (Netzwerkspeicher). Jedes Gerät im WLAN öffnet die bekannte Adresse im Browser, sucht nach einem Begriff und liest den Artikel. Ein Konto brauchen Leser nicht.
+
+> **Stand dieser Anleitung · Phase 2 von 4, teilweise.** ARK lässt sich mit Docker Compose aus dem Quellcode starten. Dieser Weg wird bei jeder Änderung automatisch auf einem Linux-Rechner geprüft. Auf einer Synology wurde ARK noch nicht installiert, und ein fertiges Release mit vorgebauten Images gibt es noch nicht. Jedes Kapitel sagt oben, was heute schon ausführbar ist. Schritte mit der Markierung **🚧 Noch nicht verfügbar** beschreiben den geplanten Ablauf und sind noch nicht getestet. Führe sie noch nicht aus.
+
+## Sprungnavigation
+
+- [Schnellstart für Entwickler](#schnellstart-für-entwickler) · heute ausführbar
+- [Start mit Docker Compose](#weg-b--anderer-docker-host-bau-aus-dem-quellcode) · heute ausführbar auf Linux
+- [1. Was ARK ist](#1-was-ark-ist)
+- [2. Vorabcheck](#2-vorabcheck)
+- [3. Eigene Werte finden](#3-eigene-werte-finden)
+- [4. Synology vorbereiten](#4-synology-vorbereiten)
+- [5. Installationspaket](#5-installationspaket)
+- [6. Container starten](#6-container-starten)
+- [7. AdGuard Home einrichten](#7-adguard-home-einrichten)
+- [8. DSM Reverse Proxy](#8-dsm-reverse-proxy)
+- [9. Erster Artikel](#9-erster-artikel)
+- [10. Fehlerhilfe](#10-fehlerhilfe)
+- [11. Betrieb](#11-betrieb)
+- [Checkliste](#checkliste)
+- [Lizenz und Inhalte](#lizenz-und-inhalte)
+
+## Schnellstart für Entwickler
+
+**Status · ausführbar und getestet** (macOS auf Apple Silicon, PHP 8.4.17, Composer 2.9.2, Node 26.13.1, npm 11.20.0, SQLite 3.51).
+
+Dieser Abschnitt richtet sich an Menschen, die ARK auf dem eigenen Rechner ausprobieren oder weiterentwickeln. Für die spätere Installation auf einem NAS brauchst du ihn nicht.
+
+Voraussetzungen: PHP ab 8.3 mit den Erweiterungen `pdo_sqlite`, `mbstring`, `intl`, `dom` und `fileinfo`, dazu Composer und Node.js mit npm. Internet ist nur für die folgenden Installationsbefehle nötig.
+
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate
+npm install --ignore-scripts
+npm run build
+php artisan serve
+```
+
+Danach zeigt <http://localhost:8000> die Startseite mit dem Hinweis „Noch keine Inhalte freigegeben.“ Das ist richtig so: Eine frische Installation enthält weder Inhalte noch Konten.
+
+**Beispielartikel einspielen (optional).** Zwei kurze Artikel und ein absichtlich nicht freigegebener Entwurf:
+
+```bash
+php artisan db:seed --class=DevelopmentSeeder
+```
+
+Erfolgssignal: Die Suche nach „Kartoffeln“ findet „Kartoffeln richtig lagern“. Der Befehl kann mehrfach laufen, ohne Einträge zu verdoppeln.
+
+**Administrationskonto anlegen.** Es gibt kein Standardpasswort und keine Registrierung im Browser. Das Konto entsteht nur über diesen Befehl auf dem Gerät selbst:
+
+```bash
+php artisan ark:create-admin
+```
+
+Der Befehl fragt Name, E-Mail-Adresse (dient nur als Anmeldename) und ein Passwort mit mindestens 12 Zeichen ab. Die Verwaltung liegt danach unter <http://localhost:8000/admin>. Dort lassen sich Quellen und Artikel anlegen, freigeben und zurückziehen.
+
+**Wissensarchiv ausprobieren (optional).** ARK zeigt Archive im ZIM-Format an, das zum Beispiel Wikipedia für den Offline-Gebrauch anbietet. Ausgeliefert werden sie vom Programm `kiwix-serve` aus dem Paket „kiwix-tools“ des Kiwix-Projekts. Getestet mit kiwix-tools 3.8.2 und dem Archiv `wikipedia_de_climate-change_mini_2026-10.zim` (knapp 8 MB).
+
+1. kiwix-tools für dein System und ein kleines ZIM-Archiv von der Kiwix-Downloadseite laden.
+2. `kiwix-serve` nur für den eigenen Rechner starten:
+
+   ```bash
+   kiwix-serve --address 127.0.0.1 --port 8090 pfad/zum/archiv.zim
+   ```
+
+3. In `.env` die Zeile `KIWIX_URL=http://127.0.0.1:8090` eintragen und `php artisan serve` neu starten.
+4. In der Verwaltung unter „Quellen“ auf „Archive suchen“ klicken. Erfolgssignal: Das Archiv erscheint in der Liste, noch **nicht** freigegeben.
+5. In der Zeile des Archivs auf „Freigeben“ klicken. Danach erscheint es auf der Startseite, in der Bibliothek und in der Suche.
+
+Für Downloads aus dem Katalog (Verwaltung → „Downloads“) muss zusätzlich `php artisan queue:work` in einem eigenen Terminal laufen. Die Dateien landen in `storage/app/zim`.
+
+Leser sprechen nie direkt mit Kiwix. ARK holt den Artikel, entfernt Skripte, fremde Gestaltung und Bilder von fremden Servern und zeigt ihn im eigenen Layout. Verweise innerhalb des Archivs bleiben in ARK, externe Links sind gekennzeichnet.
+
+**Tests und Qualitätsprüfung.**
+
+```bash
+php artisan test
+npm run build
+vendor/bin/pint --test
+docker/smoke-test.sh    # optional, braucht Docker: startet die Compose-Installation und prüft sie
+```
+
+| Symptom | Ursache | Abhilfe |
+|---|---|---|
+| Seite ohne Gestaltung oder Fehler „Vite manifest not found“ | Assets wurden nicht gebaut | `npm run build` ausführen |
+| „Database file does not exist“ | SQLite-Datei fehlt | `touch database/database.sqlite`, dann `php artisan migrate` |
+| „No application encryption key“ | Schlüssel fehlt | `php artisan key:generate` |
+| Port 8000 belegt | Anderer Dienst nutzt den Port | `php artisan serve --port=8010` |
+
+Getestete Versionen: Laravel 13.48.0, Filament 5.12.7, Livewire 4.4.13, Tailwind CSS 4.3.5, Alpine.js 3.17.6, Vite 8.4.4, PHPUnit 12.5.50.
+
+---
+
+## 1. Was ARK ist
+
+```text
+  Handy / Laptop                Router                    NAS
+ ┌──────────────┐   WLAN    ┌──────────┐   LAN    ┌──────────────────────────┐
+ │   Browser    │──────────▶│  Heimnetz │────────▶│ DNS (z. B. AdGuard Home)  │
+ │ ark.home.arpa│           │          │          │ Reverse Proxy des NAS     │
+ └──────────────┘           └────┬─────┘          │ ARK  (Webserver, App)     │
+                                 │                │ Kiwix (Wissensarchive)    │
+                            Internet              └────────────┬─────────────┘
+                       (nur für Einrichtung                    │ optional 🚧
+                        und Aktualisierung)            Lokale KI auf einem Mac
+```
+
+- **Wofür Internet nötig ist** · Einmalig für das Herunterladen von ARK und später für das Herunterladen oder Aktualisieren von Wissensarchiven. Das Lesen und Suchen braucht kein Internet.
+- **Was mitgeliefert wird** · Nur das Programm. ARK liefert keine fremden Archive mit. Die zwei Beispielartikel sind eigene Texte zum Ausprobieren und optional.
+- **Was lokal bleibt** · Alles. ARK sendet keine Nutzungsdaten, lädt keine Schriften oder Skripte aus dem Internet und verlangt keine Registrierung bei einem Dienst.
+- **Was ohne Internet funktioniert** · Startseite, Suche, Bibliothek, Artikel mit Bildern und die Verwaltung.
+
+Was heute fertig ist: Startseite, Suche, Bibliothek, Leseseite, helles und dunkles Erscheinungsbild, die geschützte Verwaltung für eigene Artikel sowie das Anzeigen und Durchsuchen von Wissensarchiven (ZIM-Dateien über Kiwix). Archive lädst du in der Verwaltung aus dem Katalog des Kiwix-Projekts oder legst sie selbst als Datei in einen Ordner. Geplante Aktualisierungen von Archiven, Bücher, Karten und die optionale KI folgen in späteren Phasen.
+
+## 2. Vorabcheck
+
+**Status · 🚧 Noch nicht verfügbar als Anleitung.** Es gibt noch kein Release, deshalb auch keine verbindlichen Mindestwerte.
+
+Gesichert ist bisher nur die Referenzumgebung, auf der ARK zuerst laufen soll:
+
+| Punkt | Referenzumgebung | Einordnung |
+|---|---|---|
+| Gerät | Synology DS220+ (Intel, Architektur `amd64`) | geprüft vorhanden, ARK dort noch nicht installiert |
+| Docker | Docker Engine 24.0.2, Docker Compose 2.20.1 (Container Manager) | geprüft vorhanden |
+| Arbeitsspeicher | etwa 10 GB eingebaut | Bedarf von ARK noch nicht gemessen |
+| Freier Platz | abhängig von den Archiven | Für eine Aktualisierung muss das alte und das neue Archiv gleichzeitig Platz haben |
+
+Vor dem ersten Release werden hier ergänzt: unterstützte DSM-Version, unterstützte CPU-Architekturen, gemessener Speicherbedarf und die Grenzen älterer NAS-Modelle. Du brauchst außerdem ein DSM-Konto mit Administratorrechten und Zugriff auf die Einstellungen deines Routers und deines DNS-Dienstes.
+
+## 3. Eigene Werte finden
+
+**Status · Tabelle nutzbar, Klickpfade werden in Phase 2 am Gerät abgenommen.**
+
+Diese Anleitung verwendet durchgehend eine erfundene Beispielinstallation. Trage deine eigenen Werte ein, bevor du weitermachst.
+
+| Wert | Beispiel | Dein Wert | Wo du ihn findest |
+|---|---|---|---|
+| IP-Adresse des NAS | `192.168.1.50` | | DSM → Systemsteuerung → Netzwerk → Netzwerk-Schnittstelle |
+| DNS-Server im Heimnetz | `192.168.1.50` | | Router → Heimnetz- oder DHCP-Einstellungen |
+| Volume | `/volume1` | | DSM → Speicher-Manager |
+| Projektordner | `/volume1/docker/ark` | | legst du in Kapitel 4 an |
+| Datenordner | `/volume1/ark` | | legst du in Kapitel 4 an |
+| Freier Port für ARK | `8181` | | darf von keinem anderen Dienst belegt sein |
+| Adresse (URL) | `http://ark.home.arpa` | | frei wählbar, Endung `.home.arpa` ist für Heimnetze reserviert |
+| Benutzer für ARK | `ark` | | legst du in Kapitel 4 an |
+
+Drei Begriffe, die oft verwechselt werden:
+
+- **NAS-IP** (`192.168.1.50`) · die Adresse des NAS im Heimnetz. Diese Adresse nutzen andere Geräte.
+- **localhost** oder `127.0.0.1` · bedeutet immer „dieses Gerät selbst“. Auf dem Handy zeigt `localhost` auf das Handy und nie auf das NAS.
+- **Containername** (zum Beispiel `kiwix`) · ein Name, den nur die Container untereinander kennen. Im Browser funktioniert er nicht.
+
+**NAS-IP reservieren.** Damit das NAS seine Adresse behält, reserviere sie im Router. Die Bezeichnung unterscheidet sich je nach Hersteller, meist heißt sie „Feste IP-Adresse“, „Immer dieselbe IP-Adresse zuweisen“ oder „DHCP-Reservierung“ und steht bei den Angaben zum jeweiligen Gerät im Heimnetz. Erfolgssignal: Nach einem Neustart des NAS zeigt DSM dieselbe Adresse.
+
+## 4. Synology vorbereiten
+
+**Status · Vorbereitung auf der Referenzinstallation durchgeführt und vom Eigentümer als erfolgreich gemeldet. Die Klickpfade beziehen sich auf DSM 7.2 und werden in Phase 2 Schritt für Schritt nachgeprüft.**
+
+1. **Container Manager installieren** · DSM → Paket-Zentrum → nach „Container Manager“ suchen → Installieren. Erfolgssignal: Im Hauptmenü erscheint „Container Manager“.
+2. **Ordner anlegen** · DSM → File Station. Lege diese Struktur an. Verzeichnisse mit *(automatisch)* erzeugt ARK später selbst.
+
+   ```text
+   /volume1/docker/ark/            Projektordner: Konfiguration und Laufzeitdaten
+   ├── runtime/
+   │   ├── database/               Datenbank und Schlüssel (Inhalt automatisch)
+   │   ├── storage/                Zwischenspeicher  (Inhalt automatisch)
+   │   └── logs/                   Protokolle        (Inhalt automatisch)
+   /volume1/ark/                   Datenordner: Wissen
+   └── knowledge/
+       └── zim/                    Wissensarchive
+   ```
+
+3. **Eigenen Benutzer ohne Adminrechte anlegen** · DSM → Systemsteuerung → Benutzer & Gruppe → Erstellen. Name `ark`, keine Mitgliedschaft in „administrators“. Gib dem Benutzer Lese- und Schreibrechte nur auf die beiden Ordner oben. Keine pauschalen Vollzugriffsrechte und kein Zugriff auf private Ordner.
+4. **Benutzernummern ermitteln (UID und GID)** · Container arbeiten mit Nummern statt Namen. So findest du sie heraus:
+   1. DSM → Systemsteuerung → Terminal & SNMP → „SSH-Dienst aktivieren“ einschalten.
+   2. Am Computer ein Terminal öffnen und `ssh dein-dsm-admin@192.168.1.50` eingeben. Das Passwort wird beim Tippen nicht angezeigt.
+   3. `id ark` eingeben. Die Ausgabe sieht etwa so aus: `uid=1029(ark) gid=100(users)`. Notiere beide Zahlen.
+   4. Mit `exit` abmelden und den SSH-Dienst in DSM **wieder ausschalten**.
+5. **Rechte prüfen** · In File Station mit dem Benutzer `ark` anmelden, im Datenordner eine Testdatei anlegen und wieder löschen. Erfolgssignal: Beides gelingt, andere Ordner sind nicht sichtbar.
+
+## 5. Installationspaket
+
+**Status · Weg B (Bau aus dem Quellcode) ist für Docker-Hosts mit Linux ausführbar und automatisch getestet. Weg A (vorgebaute Images) wurde am 22.12.2026 vom Eigentümer auf der Referenzinstallation (DS220+) durchgeführt und als erfolgreich gemeldet. Die Images gibt es derzeit nur für `amd64` und nur für Konten mit Zugriff auf das private Repository.**
+
+### Weg A · Synology mit vorgebauten Images
+
+Bei jedem Stand des Hauptzweigs baut GitHub die drei Images von ARK, prüft sie mit dem automatischen Installationstest und legt sie danach in der GitHub-Registry ab (`ghcr.io/lars-friedrich-hmf/ark-app`, `ark-web`, `ark-kiwix`). Das NAS lädt sie nur noch herunter. Auf dem NAS brauchst du keinen Quellcode.
+
+1. **Zwei Dateien holen.** Aus dem Ordner `deploy` des Repositorys: `compose.yaml` und `.env.example`.
+2. **In den Projektordner legen.** Kopiere beide mit File Station nach `/volume1/docker/ark`. Benenne `.env.example` in `.env` um. Sollte File Station Dateien mit führendem Punkt nicht anzeigen: Die Datei ist trotzdem da.
+3. **`.env` anpassen.** Mit dem Text-Editor von DSM öffnen und eintragen:
+
+   ```ini
+   APP_URL=http://ark.home.arpa
+   PUID=1029
+   PGID=100
+   ARK_RUNTIME_PATH=/volume1/docker/ark/runtime
+   ARK_ZIM_PATH=/volume1/ark/knowledge/zim
+   ARK_ALLOWED_HOSTS=ark.home.arpa
+   ```
+
+   `PUID` und `PGID` sind die Nummern aus Kapitel 4, `APP_URL` und `ARK_ALLOWED_HOSTS` dein Name aus Kapitel 3. Die Zeilen mit `ARK_IMAGE_…` bleiben auskommentiert.
+4. **Zugang zur Registry einrichten.** Solange das Repository privat ist, sind es auch die Images. Das NAS braucht ein Zugriffstoken, das nur Pakete lesen darf.
+   1. Auf GitHub: Settings → Developer settings → Personal access tokens → **Tokens (classic)** → „Generate new token (classic)“. Nur `read:packages` anhaken. Fein abgestufte Tokens funktionieren hier nicht.
+   2. Am NAS per SSH anmelden (SSH wie in Kapitel 4 kurz einschalten) und eingeben: `sudo docker login ghcr.io -u dein-github-name`. Bei „Password“ das Token einfügen. Erfolgssignal: `Login Succeeded`.
+   3. Prüfen: `sudo docker pull ghcr.io/lars-friedrich-hmf/ark-web:latest` lädt das Image.
+
+   Der Eintrag unter Container Manager → Registrierung genügt nicht: Auf der Referenzinstallation scheiterte das Erstellen des Projekts damit an `unauthorized`. Das Token gehört nicht in `.env` und nicht in dieses Projekt.
+
+Die Bedeutung aller Einträge der `.env` steht in der Tabelle unter Weg B.
+
+### Weg B · Anderer Docker-Host, Bau aus dem Quellcode
+
+Getestet mit Docker Compose 2.20.1 auf Linux (`amd64`). Du brauchst Docker mit Compose und den Quellcode von ARK. Internet ist nur für den Bau nötig. Die Bauanweisungen stehen in der Zusatzdatei `compose.build.yaml`.
+
+1. **In den Ordner `deploy` wechseln.** Dort liegen `compose.yaml` und die Vorlage `.env.example`.
+2. **Konfiguration anlegen.** Die Datei `.env` beginnt mit einem Punkt und ist deshalb in vielen Dateimanagern versteckt.
+
+   ```bash
+   cd deploy
+   cp .env.example .env
+   mkdir -p runtime/database runtime/storage runtime/logs runtime/zim
+   ```
+
+3. **Eigene Images verwenden.** Entferne in `.env` das `#` vor den drei Zeilen `ARK_IMAGE_APP`, `ARK_IMAGE_WEB` und `ARK_IMAGE_KIWIX`.
+4. **Benutzernummern eintragen.** `id -u` zeigt deine Benutzernummer, `id -g` die Gruppennummer. Trage beide in `.env` bei `PUID` und `PGID` ein. Unter diesem Benutzer schreibt ARK seine Dateien. Der Ordner `runtime` muss diesem Benutzer gehören.
+5. **Adresse eintragen.** `APP_URL` ist die Adresse, die du später im Browser eingibst.
+
+| Eintrag in `.env` | Bedeutung | Vorgabe |
+|---|---|---|
+| `APP_URL` | Adresse im Browser | `http://localhost:8181` |
+| `ARK_HTTP_BIND` | `127.0.0.1` = nur von diesem Gerät erreichbar, `0.0.0.0` = im ganzen Netz | `127.0.0.1` |
+| `ARK_HTTP_PORT` | Port des Webservers | `8181` |
+| `PUID`, `PGID` | Benutzer- und Gruppennummer | `1000` |
+| `ARK_RUNTIME_PATH` | Ordner für Datenbank, Schlüssel und Protokolle | `./runtime` |
+| `ARK_ZIM_PATH` | Ordner mit den Wissensarchiven (`.zim`). Muss dem Benutzer aus `PUID` gehören und genug Platz bieten | `./runtime/zim` |
+| `ARK_ALLOWED_HOSTS` | Optional: nur diese Hostnamen annehmen | leer |
+| `ARK_IMAGE_APP`, `ARK_IMAGE_WEB`, `ARK_IMAGE_KIWIX` | Welche Images verwendet werden. Auskommentiert = die veröffentlichten | auskommentiert |
+| `APP_KEY` | Leer lassen, ARK erzeugt den Schlüssel selbst | leer |
+
+**Der Anwendungsschlüssel.** Beim ersten Start erzeugt ARK einen geheimen Schlüssel und legt ihn in `runtime/database/app.key` ab. Er schützt Anmeldungen. Bewahre diese Datei zusammen mit der Datenbank in deiner Sicherung auf und gib sie nie weiter.
+
+## 6. Container starten
+
+**Status · Für Weg B ausführbar und automatisch getestet. Weg A über den Synology Container Manager wurde am 22.12.2026 vom Eigentümer auf der Referenzinstallation durchgeführt: Projekt erstellt, Anmeldung in der Verwaltung gelungen. Das Aktualisieren ist 🚧 noch nicht durchgespielt.**
+
+### Weg B · Start auf einem Docker-Host
+
+```bash
+cd deploy
+docker compose -f compose.yaml -f compose.build.yaml up -d --build
+```
+
+Alle weiteren Befehle in dieser Anleitung (`docker compose ps`, `logs`, `exec`, `restart`, `down`) kommen ohne die Angabe der Dateien aus.
+
+Der erste Bau dauert einige Minuten. Erfolgssignal: `docker compose ps` zeigt fünf Dienste mit dem Zustand „running“, `app` und `kiwix` zusätzlich mit „healthy“.
+
+| Dienst | Aufgabe |
+|---|---|
+| `nginx` | Webserver. Der einzige Dienst mit einem veröffentlichten Port |
+| `app` | Die Anwendung. Richtet beim Start die Datenbank ein |
+| `worker` | Erledigt Aufgaben im Hintergrund |
+| `scheduler` | Stößt geplante Aufgaben an |
+| `kiwix` | Liefert Wissensarchive an ARK. Startet auch ohne Archiv, hat keinen veröffentlichten Port und keinen Weg ins Internet |
+
+Öffne danach auf demselben Gerät <http://localhost:8181>. Erwartet wird die Startseite mit „Noch keine Inhalte freigegeben.“
+
+**Administrationskonto anlegen.** Es gibt kein Standardpasswort.
+
+```bash
+docker compose exec app php artisan ark:create-admin
+```
+
+Der Befehl selbst ist getestet, sein Aufruf innerhalb des Containers wurde bisher nicht automatisch geprüft.
+
+**Protokolle ansehen** · `docker compose logs --tail 50`. **Neu starten** · `docker compose restart`. **Anhalten** · `docker compose down`. Die Daten im Ordner `runtime` bleiben dabei erhalten.
+
+**Von anderen Geräten nicht erreichbar?** Das ist die Vorgabe. ARK wird nur unter `127.0.0.1:8181` veröffentlicht, also nur für das Gerät selbst. Von deinem PC aus funktioniert `http://192.168.1.50:8181` deshalb absichtlich **nicht**. Auf einem NAS öffnet erst der Reverse Proxy in Kapitel 8 den Weg ins Heimnetz. Ohne Reverse Proxy setzt du `ARK_HTTP_BIND=0.0.0.0` und startest neu.
+
+### Weg A · Synology Container Manager
+
+1. Container Manager → Projekt → Erstellen.
+2. Projektname `ark`, Pfad `/volume1/docker/ark`. Als Quelle „Vorhandene docker-compose.yml verwenden“ wählen. Der Container Manager findet die `compose.yaml` aus Kapitel 5.
+3. Die Frage nach dem Web-Portal überspringen. Den Zugang richtet Kapitel 8 ein.
+4. „Fertig“ wählen. Der Container Manager lädt die Images und startet fünf Container. Erfolgssignal: Das Projekt `ark` steht auf grün, alle fünf Container laufen.
+5. Am NAS selbst antwortet ARK jetzt unter `http://127.0.0.1:8181`, aus dem Heimnetz noch nicht. Das ist Absicht, siehe unten.
+
+**Administrationskonto anlegen.** Solange SSH noch eingeschaltet ist: `sudo docker exec -it ark-app-1 php artisan ark:create-admin` und den Fragen folgen. Ohne SSH: Container Manager → Container → `ark-app-1` → Aktion → Terminal öffnen → Erstellen, dann `php artisan ark:create-admin` (dieser zweite Weg ist 🚧 nicht getestet).
+
+**Prüfen, bevor der Reverse Proxy steht.** Am NAS per SSH: `curl -s -o /dev/null -w "%{http_code}\n" -H "Host: ark.home.arpa" http://127.0.0.1:8181/` meldet `200`. Ohne die Angabe des Hostnamens antwortet ARK mit `400`, wenn `ARK_ALLOWED_HOSTS` gesetzt ist.
+
+**Aktualisieren.** Container Manager → Projekt → `ark` → Aktion → Stoppen, danach Aktion → Erstellen (lädt neuere Images) und wieder starten. Lege vorher eine Kopie von `runtime/database` an.
+
+## 7. AdGuard Home einrichten
+
+**Status · DNS-Umschreibung auf der Referenzinstallation eingerichtet und vom Eigentümer als funktionierend gemeldet. Die Neuinstallation von AdGuard Home ist 🚧 noch nicht beschrieben (Phase 2).**
+
+Damit `ark.home.arpa` zum NAS führt, muss der DNS-Dienst im Heimnetz den Namen kennen. DNS ist das „Telefonbuch“, das Namen in IP-Adressen übersetzt.
+
+**Fall A · AdGuard Home läuft bereits.** Installiere keine zweite Instanz.
+
+1. AdGuard-Oberfläche öffnen → Filter → DNS-Umschreibungen → „DNS-Umschreibung hinzufügen“.
+2. Domain: `ark.home.arpa` · ohne `http://` und ohne Port.
+3. Antwort: die LAN-IP des NAS, im Beispiel `192.168.1.50`.
+4. Speichern. Erfolgssignal: Der Eintrag steht in der Liste.
+
+**Fall B · Noch kein AdGuard Home.** 🚧 Dieser Abschnitt folgt in Phase 2 mit Installation, Datenordnern, Portkonflikten mit DSM, Einrichtungsassistent und Funktionstest.
+
+**Fall C · Anderer lokaler DNS-Dienst.** Viele Router und DNS-Dienste können einen lokalen Namen auf eine IP-Adresse legen. Trage dort `ark.home.arpa` → NAS-IP ein. AdGuard ist keine Voraussetzung.
+
+**Vorher notieren.** Schreibe die bisherigen DNS-Einstellungen deines Routers auf, bevor du etwas änderst. Fällt der DNS-Dienst aus, trägst du die alten Werte wieder ein und das Heimnetz funktioniert wie zuvor. Teste Änderungen zuerst an einem einzelnen Gerät. Der vollständige Abschnitt zu DHCP, IPv6 und Geräten mit eigenem DNS folgt in Phase 2.
+
+## 8. DSM Reverse Proxy
+
+**Status · Regel auf der Referenzinstallation eingerichtet. Am 22.12.2026 meldete der Eigentümer die Anmeldung in der Verwaltung von ARK über diesen Weg als erfolgreich. HTTPS und geschützter Verwaltungszugang sind 🚧 offen (Phase 2).**
+
+Ein Reverse Proxy nimmt Anfragen aus dem Heimnetz an und reicht sie an ARK weiter. DSM → Systemsteuerung → Anmeldeportal → Erweitert → Reverse Proxy → Erstellen.
+
+| Feld | Wert im Beispiel | Bedeutung |
+|---|---|---|
+| Beschreibung | `ARK` | frei wählbar |
+| Quelle · Protokoll | `HTTP` | so ruft der Browser ARK auf |
+| Quelle · Hostname | `ark.home.arpa` | der Name aus Kapitel 7 |
+| Quelle · Port | `80` | Standardport für HTTP, im Browser unsichtbar |
+| Ziel · Protokoll | `HTTP` | Weitergabe innerhalb des NAS |
+| Ziel · Hostname | `127.0.0.1` | „dieses NAS selbst“ |
+| Ziel · Port | `8181` | der Port aus Kapitel 3 |
+
+Richte keine Portfreigabe im Router ein. ARK ist für das eigene Netz gedacht und gehört nicht ins Internet.
+
+**Wichtig für die Verwaltung.** Über ungeschütztes HTTP im WLAN sollen keine Passwörter gesendet werden. Bis der geschützte Zugang mit vertrauenswürdigem Zertifikat beschrieben und getestet ist, melde dich an der Verwaltung noch nicht über das Heimnetz an. Klicke Zertifikatswarnungen nicht weg.
+
+## 9. Erster Artikel
+
+**Status · Für eigene Artikel ausführbar und getestet. Wissensarchive in der Compose-Installation sind automatisch getestet (Datei ablegen, erkennen, freigeben, suchen, lesen, auch ohne Internet). Der Download aus dem Katalog ist automatisch getestet. Auf der Referenzinstallation hat der Eigentümer am 22.12.2026 ein kleines Archiv über die Verwaltung geladen und als vorhanden gemeldet.**
+
+So gibst du heute einen eigenen Artikel frei:
+
+1. Verwaltung öffnen (`/admin`) und anmelden.
+2. Menü „Quellen“ → „Erstellen“. Titel und Stand eintragen, „Freigegeben“ einschalten, speichern.
+3. Menü „Artikel“ → „Erstellen“. Titel, Quelle und Text eintragen und speichern. Neue Artikel sind zunächst **nicht** freigegeben.
+4. In der Artikelliste auf „Freigeben“ klicken. Erfolgssignal: Der Haken in der Spalte „Freigegeben“ ist grün.
+5. Startseite öffnen, einen Begriff aus dem Artikel suchen und den Treffer öffnen.
+6. Zurückziehen: in der Artikelliste „Zurückziehen“ wählen und bestätigen. Der Artikel verschwindet sofort aus Suche, Bibliothek und Direktlink.
+
+So lädst du ein Wissensarchiv aus dem Katalog (das Gerät braucht dafür Internet):
+
+1. Verwaltung → „Downloads“ → „Archiv im Katalog suchen“.
+2. Sprache wählen, im Feld „Archiv“ einen Suchbegriff eingeben, zum Beispiel „Wikipedia“. Jeder Treffer nennt Variante, Stand und **Größe**. Fang mit einem kleinen Archiv an: Varianten mit „mini“ oder „nopic“ sind deutlich kleiner als „maxi“.
+3. „Herunterladen“ wählen. Der Download läuft im Hintergrund weiter, auch wenn du die Seite schließt. Die Liste zeigt den Fortschritt.
+4. Nach „Fertig“ etwa eine Minute warten. Das Archiv erscheint unter „Quellen“ und ist dort **nicht** freigegeben. Fehlt es, hilft „Archive suchen“.
+5. In der Quellenliste auf „Freigeben“ klicken, dann auf der Startseite suchen.
+
+Was dabei gilt:
+
+- ARK lädt nur über HTTPS von `download.kiwix.org` und übernimmt eine Datei erst, wenn ihre Prüfsumme (SHA-256) mit der veröffentlichten übereinstimmt.
+- Vor dem Start prüft ARK den freien Speicherplatz und lässt 200 MB Reserve.
+- Bricht die Verbindung ab, bleibt der geladene Teil erhalten. „Erneut versuchen“ setzt dort fort.
+- Eine neue Fassung eines Archivs wird als eigene Datei geladen. Die bisherige bleibt lesbar, bis du sie selbst löschst oder die automatische Aktualisierung sie ablöst.
+
+So hält ARK ein Archiv von selbst aktuell (aus, solange du es nicht einschaltest):
+
+1. Verwaltung → „Quellen“ → beim Archiv „Bearbeiten“ → „Automatisch aktualisieren“ einschalten und speichern.
+2. ARK fragt dann einmal täglich (04:15 Uhr) den öffentlichen Katalog nach einer neueren Fassung dieses Archivs. Gibt es eine, erscheint sie unter „Downloads“ und wird wie jeder Download geprüft.
+3. Sobald Kiwix die neue Fassung anbietet, wechselt die Quelle auf sie. Die Freigabe bleibt, wie sie war. Erst danach löscht ARK die ältere Datei dieses Archivs.
+
+Was dabei gilt:
+
+- Ohne ein markiertes Archiv fragt ARK nichts im Internet ab. Ist das Gerät offline, passiert nichts, und der nächste Lauf versucht es wieder.
+- Während des Wechsels liegen beide Fassungen auf dem Gerät. Reicht der Platz dafür nicht, startet der Download nicht und die bisherige Fassung bleibt.
+- Brichst du einen solchen Download unter „Downloads“ ab, startet ARK ihn nicht von selbst neu.
+- Gelöscht werden nur ältere Dateien desselben Archivs mit dem üblichen Namen (`…_JJJJ-MM.zim`), und nur bei eingeschalteter Aktualisierung.
+- Sofort statt nachts: `docker compose exec app php artisan ark:update-archives`.
+- 🚧 Ein echter Wechsel auf eine neuere Fassung wurde noch nicht beobachtet, weil der Katalog seit der Umsetzung keine neuere anbietet. Geprüft ist der Ablauf mit nachgestellten Serverantworten.
+
+So fügst du ein Wissensarchiv von Hand hinzu (Weg B):
+
+1. **Archiv besorgen.** Lade an einem Gerät mit Internet eine ZIM-Datei, zum Beispiel von der Downloadseite des Kiwix-Projekts. Fang mit einer kleinen Datei an. Beachte die Lizenz des Archivs.
+2. **Datei ablegen.** Kopiere sie in den Ordner aus `ARK_ZIM_PATH` (Vorgabe `deploy/runtime/zim`). Der Dateiname muss auf `.zim` enden. Der ARK-Benutzer braucht Leserechte.
+3. **Kurz warten.** Kiwix sieht alle 15 Sekunden in den Ordner und übernimmt die Datei, sobald sie vollständig kopiert ist. Ein Neustart ist nicht nötig. Erfolgssignal: `docker compose logs kiwix` zeigt „1 Archiv(e) in /data/zim“.
+4. **Erkennen.** Verwaltung → „Quellen“ → „Archive suchen“. Das Archiv erscheint in der Liste, ist aber **nicht** freigegeben. Ohne Browser geht dasselbe mit `docker compose exec app php artisan ark:sync-archives`.
+5. **Freigeben.** In der Quellenliste auf „Freigeben“ klicken.
+6. **Prüfen.** Startseite öffnen: Das Archiv steht unter „Wissensarchive“. Einen Begriff suchen und einen Treffer öffnen.
+
+Ein Archiv entfernen: zuerst in der Verwaltung zurückziehen, dann die Datei löschen.
+
+Suche und Lesen am Handy im WLAN hat der Eigentümer am 22.12.2026 auf der Referenzinstallation als in Ordnung gemeldet.
+
+## 10. Fehlerhilfe
+
+**Status · Zeilen zu DNS, Netz und Proxy sind allgemeine Erfahrung und werden in Phase 2 am Gerät durchgespielt. Zeilen mit 🚧 betreffen Funktionen, die es noch nicht gibt.**
+
+| Symptom | Mögliche Ursache | Test | Abhilfe |
+|---|---|---|---|
+| „Seite nicht erreichbar“ bei `ark.home.arpa` | Gerät nutzt nicht den lokalen DNS-Dienst | `http://192.168.1.50` öffnen. Erscheint DSM, liegt es am DNS | DNS-Umschreibung und DNS-Einstellung des Routers prüfen (Kapitel 7) |
+| Am Handy nicht erreichbar, am PC schon | Handy nutzt Mobilfunk statt WLAN | WLAN-Symbol prüfen, mobile Daten kurz ausschalten | Mit dem Heim-WLAN verbinden |
+| Nur im Gast-WLAN nicht erreichbar | Gastnetz ist vom Heimnetz getrennt | Im normalen WLAN testen | Gerät ins Heimnetz nehmen |
+| Es erscheint die DSM-Anmeldeseite | Reverse-Proxy-Regel greift nicht | Hostname der Regel mit der Adresszeile vergleichen | Regel aus Kapitel 8 korrigieren |
+| Fehler 502 oder 504 | Der Dienst `app` läuft nicht oder falscher Zielport | `docker compose ps` oder Container Manager → Projekt → Status | Projekt starten, Zielport prüfen |
+| Fehler 400 „Bad Request“ | Der aufgerufene Hostname steht nicht in `ARK_ALLOWED_HOSTS` | Eintrag in `.env` mit der Adresszeile vergleichen | Hostnamen ergänzen oder Eintrag leeren, neu starten |
+| Fehler 404 bei einem Artikel | Artikel oder Quelle ist nicht freigegeben | In der Verwaltung beide Haken prüfen | Artikel und Quelle freigeben |
+| Browser springt auf `https://` | Browser erzwingt HTTPS oder alte Umleitung | Adresse mit `http://` ausschreiben, privates Fenster nutzen | Bis Phase 2 HTTP verwenden |
+| Startseite zeigt „Noch keine Inhalte freigegeben.“ | Leere Bibliothek | Verwaltung → Artikel | Inhalte anlegen und freigeben (Kapitel 9) |
+| „… ist gerade nicht erreichbar.“ bei einem Archiv | Der Dienst `kiwix` läuft nicht oder die Datei wurde entfernt | `docker compose ps` und `docker compose logs kiwix` | Dienst starten, Datei zurücklegen. Eigene Artikel bleiben währenddessen lesbar |
+| „Archive suchen“ findet eine abgelegte Datei nicht | Datei endet nicht auf `.zim`, ist unvollständig oder nicht lesbar | `docker compose logs kiwix` zeigt „Uebersprungen“ oder „0 Archiv(e)“ | Dateiname, Leserechte und `ARK_ZIM_PATH` prüfen, Datei neu kopieren |
+| Suche findet einen vorhandenen Artikel nicht | Artikel nicht freigegeben oder anderes Wort | Kürzeren Begriff suchen | Freigabe prüfen |
+| Dienst `app` startet immer wieder neu | Fehlende Schreibrechte oder falsche Benutzernummer | `docker compose logs app` zeigt „ARK: Keine Schreibrechte auf …“ | `PUID` und `PGID` in `.env` prüfen, Ordner `runtime` dem Benutzer zuweisen |
+| 🚧 Container startet nicht auf dem NAS | Falsches Volume oder falsche Architektur | folgt mit dem NAS-Test | folgt mit dem NAS-Test |
+| 🚧 Port belegt | Anderer Dienst nutzt den Port | folgt in Phase 2 | folgt in Phase 2 |
+| Download zeigt „Fehlgeschlagen“ | Verbindung unterbrochen, zu wenig Speicherplatz oder falsche Prüfsumme | Der Grund steht in der Liste unter dem Zustand | Bei Verbindungsabbruch „Erneut versuchen“. Bei Platzmangel Platz schaffen, dann erneut versuchen |
+| Download bleibt bei „Wartet“ | Der Dienst `worker` läuft nicht | `docker compose ps` | Projekt starten. Auf dem Entwicklungsrechner `php artisan queue:work` starten |
+| Download zeigt „Unterbrochen“ | ARK wurde während des Downloads neu gestartet | Liste in der Verwaltung | „Erneut versuchen“ setzt an der gleichen Stelle fort |
+
+Namensauflösung mit Terminal prüfen: `nslookup ark.home.arpa` funktioniert unter macOS, Linux und Windows. Erwartet wird die IP-Adresse des NAS.
+
+**Protokolle teilen.** Entferne vor dem Weitergeben alle Zeilen mit `APP_KEY`, Passwörtern, E-Mail-Adressen und IP-Adressen. Die Datei `.env` gibst du nie weiter.
+
+## 11. Betrieb
+
+**Status · Erhalt der Daten bei Neustart und Neuaufbau ist automatisch getestet. Sicherung und Wiederherstellung der Datenbank sind automatisch und auf dem Entwicklungsrechner getestet, 🚧 im Container und auf dem NAS noch nicht. Rückkehr zur vorherigen Version und Deinstallation sind 🚧 noch nicht getestet (Phase 4).**
+
+Was wo liegt:
+
+| Ordner | Inhalt | Sichern? |
+|---|---|---|
+| `runtime/database` | Datenbank mit Artikeln, Konten und Freigaben, dazu der Schlüssel `app.key` | Ja, immer beides zusammen |
+| `runtime/database/backups` | Tägliche Kopien von Datenbank und Schlüssel, die letzten sieben | Ja, das ist der Ordner für deine Sicherung |
+| `runtime/storage` | Zwischenspeicher | Nein, wird neu erzeugt |
+| `runtime/logs` | Protokolle | Nach Bedarf |
+| `runtime/zim` (oder `ARK_ZIM_PATH`) | Wissensarchive | Nach Bedarf, lassen sich neu herunterladen |
+| `.env` | Deine Einstellungen | Ja |
+
+- **Neustart und Neuaufbau** · `docker compose down` und `docker compose up -d` löschen keine Daten. Getestet: Artikel, Freigaben und Schlüssel bleiben erhalten.
+- **Aktualisieren (Weg A)** · Neuere Images laden und neu starten: `docker compose pull`, dann `docker compose up -d`. Im Container Manager siehe Kapitel 6. Auf der Referenzinstallation hat der Eigentümer das am 22.12.2026 per SSH durchgeführt und als gelungen gemeldet.
+- **Meldungen des Workers** · Im Protokoll von `worker` steht stündlich, dass der Worker wegen erreichter Höchstlaufzeit beendet wurde. Das ist Absicht: Der Prozess wird ersetzt, der Container läuft weiter.
+- **Welche Version läuft** · Die Verwaltung nennt am Fuß jeder Seite den Stand des laufenden Images, zum Beispiel „ARK · Version 1dde06e vom 22.12.2026“. Die Angabe entsteht beim automatischen Bau. Bei selbst gebauten Images (Weg B) steht dort „Entwicklungsstand ohne Versionsangabe“, solange du `ARK_VERSION` beim Bau nicht setzt. ARK fragt dafür nichts im Internet ab und meldet deshalb auch keine neuere Version.
+- **Aktualisieren (Weg B)** · Neuen Quellcode holen, dann `docker compose -f compose.yaml -f compose.build.yaml up -d --build`. Die Datenbank wird beim Start automatisch angepasst. Lege vorher eine Kopie von `runtime/database` an. 🚧 Der Wechsel zwischen zwei Versionen wurde noch nicht getestet, weil es erst eine gibt.
+- **Sicherung** · ARK schreibt jede Nacht um 03:40 Uhr eine vollständige Kopie der Datenbank und des Schlüssels nach `runtime/database/backups/ark-JJJJMMTT-HHMMSS` und behält die letzten sieben. Das geht im laufenden Betrieb. Sofort statt nachts: `docker compose exec app php artisan ark:backup`. Diese Kopien liegen auf demselben Datenträger wie das Original. Nimm den Ordner `runtime/database/backups` deshalb in deine eigene Sicherung auf ein anderes Gerät auf (auf Synology zum Beispiel mit Hyper Backup). Kopiere nie die laufende `database.sqlite` selbst, sie kann mitten in einer Änderung stecken. Die Dateien enthalten Konten und den Schlüssel, gib sie nicht weiter.
+- **Wiederherstellen** · 1. ARK anhalten (`docker compose down` oder Projekt im Container Manager stoppen). 2. In `runtime/database` die Dateien `database.sqlite-wal` und `database.sqlite-shm` löschen, falls vorhanden. 3. `database.sqlite` aus dem gewünschten Sicherungsordner nach `runtime/database/database.sqlite` kopieren. Nach einem Verlust des ganzen Ordners auch `app.key` zurückkopieren. 4. ARK starten. Erfolgssignal: Anmeldung und Artikel sind auf dem Stand der Sicherung. Alles, was danach geändert wurde, ist weg. Wissensarchive sind nicht Teil der Sicherung; fehlen sie, lade sie neu.
+- **Wissensarchive** lassen sich neu herunterladen und müssen nicht zwingend gesichert werden.
+- **DNS zuerst zurückstellen.** Wenn du den DNS-Dienst abschalten willst, trage vorher im Router wieder die alten DNS-Werte ein. Sonst verliert das ganze Heimnetz die Namensauflösung.
+
+## Checkliste
+
+Heute möglich (Prototyp auf dem Entwicklungsrechner):
+
+- [ ] `php artisan test` meldet keine Fehler
+- [ ] `npm run build` läuft durch
+- [ ] Startseite ohne Inhalte zeigt „Noch keine Inhalte freigegeben.“
+- [ ] Nach dem Einspielen der Beispiele findet die Suche „Kartoffeln“
+- [ ] Der Artikel öffnet sich mit Bild, Inhaltsverzeichnis und internem Link
+- [ ] Administrationskonto mit `php artisan ark:create-admin` angelegt
+- [ ] Artikel in der Verwaltung freigegeben und wieder zurückgezogen
+
+Mit Docker Compose auf einem Linux-Host (Weg B):
+
+- [ ] `.env` angelegt, `PUID` und `PGID` eingetragen
+- [ ] `docker compose ps` zeigt vier laufende Dienste
+- [ ] Startseite unter der eingetragenen Adresse erreichbar
+- [ ] `runtime/database/backups` in die eigene Sicherung auf ein anderes Gerät aufgenommen
+
+Auf der Synology, sobald das Release vorliegt (🚧):
+
+- [ ] Eigene Werte aus Kapitel 3 eingetragen
+- [ ] Ordner und Benutzer angelegt, SSH wieder ausgeschaltet
+- [ ] Container laufen
+- [ ] `ark.home.arpa` öffnet ARK am Handy im WLAN
+- [ ] Erster Artikel aus einem Archiv gelesen
+- [ ] Neustart überstanden und Test ohne Internet bestanden
+- [ ] Sicherung eingerichtet
+
+## Lizenz und Inhalte
+
+ARK steht unter der MIT-Lizenz, siehe [LICENSE](LICENSE). Die mitgelieferten Bibliotheken haben eigene Lizenzen. Die Lizenzen der Wissensquellen sind davon getrennt und gelten je Quelle. ARK zeigt den Quellenhinweis unter jedem Artikel an. ARK liefert keine fremden Archive oder geschützten Inhalte mit, enthält keine Telemetrie und verlangt keine externe Registrierung.

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Search: kompost</title>
+    <opensearch:totalResults>7</opensearch:totalResults>
+    <opensearch:startIndex>0</opensearch:startIndex>
+    <opensearch:itemsPerPage>5</opensearch:itemsPerPage>
+    <item>
+      <title>Kompost</title>
+      <link>/content/beispielwiki_de_garten_mini_2026-10/Kompost</link>
+      <description>...Ein Kompost verwandelt Küchenabfälle in Erde &lt;b&gt;fett&lt;/b&gt;...</description>
+      <book><title>Beispielwiki Garten</title></book>
+      <wordCount>40</wordCount>
+    </item>
+    <item>
+      <title>Gemüsebeet</title>
+      <link>/content/beispielwiki_de_garten_mini_2026-10/Gem%C3%BCsebeet/Anlage</link>
+      <description>...Reifer Kompost gehört ins Gemüsebeet...</description>
+      <book><title>Beispielwiki Garten</title></book>
+      <wordCount>12</wordCount>
+    </item>
+  </channel>
+</rss>

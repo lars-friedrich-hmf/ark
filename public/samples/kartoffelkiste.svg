@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img">
+  <rect width="640" height="360" fill="#F6F5EF"/>
+  <g fill="#C9A66B" stroke="#7A5B2E" stroke-width="3">
+    <ellipse cx="225" cy="150" rx="48" ry="34"/><ellipse cx="320" cy="138" rx="54" ry="38"/>
+    <ellipse cx="415" cy="152" rx="46" ry="33"/><ellipse cx="272" cy="118" rx="40" ry="28"/>
+    <ellipse cx="372" cy="112" rx="42" ry="29"/>
+  </g>
+  <g fill="#B98A4E" stroke="#5E4321" stroke-width="4" stroke-linejoin="round">
+    <path d="M140 160h360l-22 140H162z"/>
+  </g>
+  <g stroke="#5E4321" stroke-width="4">
+    <path d="M150 205h340M156 250h328"/>
+    <path d="M230 160l8 140M320 160v140M410 160l-8 140"/>
+  </g>
+  <g fill="#52625C" font-family="system-ui,sans-serif" font-size="20">
+    <text x="320" y="338" text-anchor="middle">Luftige Holzkiste · dunkel · kühl</text>
+  </g>
+</svg>

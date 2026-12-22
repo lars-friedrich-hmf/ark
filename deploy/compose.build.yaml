@@ -1,0 +1,32 @@
+# ARK · Addition to compose.yaml for building the images from the source code.
+#   docker compose -f compose.yaml -f compose.build.yaml up -d --build
+# Set ARK_IMAGE_APP, ARK_IMAGE_WEB and ARK_IMAGE_KIWIX in .env to local names such as
+# ark-app:local, otherwise the built images carry the names of the published ones.
+
+x-build-app: &build-app
+  context: ..
+  target: app
+  args:
+    ARK_SOURCE: ${ARK_SOURCE:-}
+    ARK_VERSION: ${ARK_VERSION:-}
+    ARK_BUILD_DATE: ${ARK_BUILD_DATE:-}
+
+services:
+  app:
+    build: *build-app
+  worker:
+    build: *build-app
+  scheduler:
+    build: *build-app
+  nginx:
+    build:
+      context: ..
+      target: web
+      args:
+        ARK_SOURCE: ${ARK_SOURCE:-}
+  kiwix:
+    build:
+      context: ..
+      target: kiwix
+      args:
+        ARK_SOURCE: ${ARK_SOURCE:-}

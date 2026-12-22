@@ -1,0 +1,98 @@
+# ARK · Compose project. Works with Docker Compose 2.20.1 and newer.
+# Copy .env.example to .env in this folder, adjust the values, then: docker compose up -d
+#
+# This file only needs the prebuilt images and can be used on its own, for example in the
+# Synology Container Manager. To build the images from the source code instead, add the
+# second file: docker compose -f compose.yaml -f compose.build.yaml up -d --build
+name: ark
+
+x-app: &app
+  image: ${ARK_IMAGE_APP:-ghcr.io/lars-friedrich-hmf/ark-app:latest}
+  restart: unless-stopped
+  user: "${PUID:-1000}:${PGID:-1000}"
+  environment:
+    APP_NAME: ${APP_NAME:-ARK}
+    APP_URL: ${APP_URL:-http://localhost:8181}
+    APP_KEY: ${APP_KEY:-}
+    APP_LOCALE: ${APP_LOCALE:-de}
+    APP_FALLBACK_LOCALE: en
+    APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Berlin}
+    ARK_ALLOWED_HOSTS: ${ARK_ALLOWED_HOSTS:-}
+    ARK_TRUSTED_PROXIES: ${ARK_TRUSTED_PROXIES:-}
+    KIWIX_URL: ${KIWIX_URL:-http://kiwix:8080}
+    ARK_ZIM_DIR: /data/zim
+    ARK_BACKUP_DIR: /data/database/backups
+    DB_JOURNAL_MODE: wal
+    DB_BUSY_TIMEOUT: 5000
+    SESSION_DRIVER: database
+    CACHE_STORE: database
+    QUEUE_CONNECTION: database
+    LOG_CHANNEL: stack
+    LOG_STACK: daily,stderr
+    LOG_PATH: /data/logs/ark.log
+    LOG_LEVEL: ${LOG_LEVEL:-warning}
+  volumes:
+    - ${ARK_RUNTIME_PATH:-./runtime}/storage:/var/www/html/storage
+    - ${ARK_RUNTIME_PATH:-./runtime}/logs:/data/logs
+    - ${ARK_RUNTIME_PATH:-./runtime}/database:/data/database
+    # Downloads started in the administration are written here. Kiwix mounts the same folder read-only.
+    - ${ARK_ZIM_PATH:-./runtime/zim}:/data/zim
+  networks:
+    - ark
+    - archive
+
+services:
+  app:
+    <<: *app
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/ark-ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+
+  worker:
+    <<: *app
+    command: ["worker"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  scheduler:
+    <<: *app
+    command: ["scheduler"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  nginx:
+    image: ${ARK_IMAGE_WEB:-ghcr.io/lars-friedrich-hmf/ark-web:latest}
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      # Only this port is published. PHP and the database are never reachable from outside.
+      - "${ARK_HTTP_BIND:-127.0.0.1}:${ARK_HTTP_PORT:-8181}:80"
+    networks:
+      - ark
+
+  # Serves the knowledge archives (ZIM files). Starts without any archive and picks up new files
+  # by itself. Readers never talk to it directly, and it has no way out of its own network.
+  # ARK keeps working when this service is stopped.
+  kiwix:
+    image: ${ARK_IMAGE_KIWIX:-ghcr.io/lars-friedrich-hmf/ark-kiwix:latest}
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    volumes:
+      - ${ARK_ZIM_PATH:-./runtime/zim}:/data/zim:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/catalog/v2/entries"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+    networks:
+      - archive
+
+networks:
+  ark:
+  archive:
+    internal: true

@@ -1,0 +1,570 @@
+@import 'tailwindcss';
+
+@source '../views';
+
+/*
+ * ARK · warm paper, forest green, a little terracotta.
+ * Colours follow the operating system unless the reader chose a theme explicitly.
+ */
+:root {
+    color-scheme: light;
+    --ark-bg: #f8f5ee;
+    --ark-surface: #ffffff;
+    --ark-soft: #efeadf;
+    --ark-ink: #1e2622;
+    --ark-muted: #5a645d;
+    --ark-accent: #1d5c46;
+    --ark-accent-strong: #154634;
+    --ark-on-accent: #ffffff;
+    --ark-notice: #9a4a17;
+    --ark-line: #e2dccd;
+    --ark-line-strong: #c9c1ae;
+    --ark-field-line: #8a8474;
+    --ark-mark: #f8e3a0;
+    --ark-shadow: 0 1px 2px rgb(60 50 30 / 0.06), 0 6px 20px -8px rgb(60 50 30 / 0.18);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+        color-scheme: dark;
+        --ark-bg: #161a1a;
+        --ark-surface: #1e2424;
+        --ark-soft: #252c2b;
+        --ark-ink: #ebe8e1;
+        --ark-muted: #a7afa9;
+        --ark-accent: #8fcfae;
+        --ark-accent-strong: #a9dcc0;
+        --ark-on-accent: #0f1f18;
+        --ark-notice: #efb07a;
+        --ark-line: #2f3837;
+        --ark-line-strong: #46514f;
+    --ark-field-line: #76827e;
+        --ark-field-line: #76827e;
+        --ark-mark: #5c4a12;
+        --ark-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -10px rgb(0 0 0 / 0.6);
+    }
+}
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
+    --ark-bg: #161a1a;
+    --ark-surface: #1e2424;
+    --ark-soft: #252c2b;
+    --ark-ink: #ebe8e1;
+    --ark-muted: #a7afa9;
+    --ark-accent: #8fcfae;
+    --ark-accent-strong: #a9dcc0;
+    --ark-on-accent: #0f1f18;
+    --ark-notice: #efb07a;
+    --ark-line: #2f3837;
+    --ark-line-strong: #46514f;
+    --ark-field-line: #76827e;
+    --ark-mark: #5c4a12;
+    --ark-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -10px rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+    --color-bg: var(--ark-bg);
+    --color-surface: var(--ark-surface);
+    --color-soft: var(--ark-soft);
+    --color-ink: var(--ark-ink);
+    --color-muted: var(--ark-muted);
+    --color-accent: var(--ark-accent);
+    --color-on-accent: var(--ark-on-accent);
+    --color-notice: var(--ark-notice);
+    --color-line: var(--ark-line);
+    --color-mark: var(--ark-mark);
+    --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+}
+
+@layer base {
+    html {
+        background: var(--ark-bg);
+        color: var(--ark-ink);
+        -webkit-text-size-adjust: 100%;
+        scroll-padding-top: 1.5rem;
+    }
+
+    body {
+        font-size: 1.0625rem;
+        line-height: 1.6;
+    }
+
+    h1,
+    h2 {
+        text-wrap: balance;
+    }
+
+    a {
+        color: var(--ark-accent);
+        text-decoration: underline;
+        text-decoration-color: color-mix(in srgb, var(--ark-accent) 45%, transparent);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.2em;
+    }
+
+    a:hover {
+        color: var(--ark-accent-strong);
+        text-decoration-color: currentColor;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--ark-accent);
+        outline-offset: 2px;
+        border-radius: 4px;
+    }
+
+    mark {
+        background: var(--ark-mark);
+        color: var(--ark-ink);
+        font-weight: 650;
+        border-radius: 2px;
+        box-shadow: 0 0 0 0.12em var(--ark-mark);
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+@layer components {
+    .display {
+        font-family: var(--font-serif);
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        line-height: 1.12;
+    }
+
+    .eyebrow {
+        font-size: 0.8rem;
+        font-weight: 650;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--ark-muted);
+    }
+
+    .nav-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+        padding: 0 0.8rem;
+        border-radius: 999px;
+        color: var(--ark-ink);
+        font-weight: 550;
+        text-decoration: none;
+    }
+
+    .nav-link:hover,
+    .nav-link[aria-current='page'] {
+        background: var(--ark-soft);
+        color: var(--ark-ink);
+    }
+
+    .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 2.75rem;
+        padding: 0 1.25rem;
+        border: 1px solid var(--ark-accent);
+        border-radius: 999px;
+        background: var(--ark-accent);
+        color: var(--ark-on-accent);
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .button:hover {
+        background: var(--ark-accent-strong);
+        border-color: var(--ark-accent-strong);
+        color: var(--ark-on-accent);
+    }
+
+    .button-quiet {
+        background: var(--ark-surface);
+        color: var(--ark-ink);
+        border-color: var(--ark-line-strong);
+        font-weight: 500;
+    }
+
+    .button-quiet:hover {
+        background: var(--ark-soft);
+        border-color: var(--ark-line-strong);
+        color: var(--ark-ink);
+    }
+
+    .field {
+        min-height: 2.75rem;
+        width: 100%;
+        padding: 0 1rem;
+        border: 1px solid var(--ark-field-line);
+        border-radius: 0.75rem;
+        background: var(--ark-surface);
+        color: var(--ark-ink);
+    }
+
+    /* Search: one rounded bar holding icon, input and button. */
+    .search-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.3rem 0.3rem 0.3rem 1rem;
+        border: 1px solid var(--ark-field-line);
+        border-radius: 999px;
+        background: var(--ark-surface);
+        box-shadow: var(--ark-shadow);
+    }
+
+    .search-bar:focus-within {
+        outline: 3px solid var(--ark-accent);
+        outline-offset: 2px;
+    }
+
+    .search-bar input {
+        flex: 1;
+        min-width: 0;
+        min-height: 2.75rem;
+        background: transparent;
+        color: var(--ark-ink);
+        font-size: 1.1rem;
+        outline: none;
+    }
+
+    .search-bar input::placeholder {
+        color: var(--ark-muted);
+    }
+
+    .card {
+        background: var(--ark-surface);
+        border: 1px solid var(--ark-line);
+        border-radius: 1rem;
+    }
+
+    .card-link {
+        display: block;
+        height: 100%;
+        padding: 1.1rem 1.25rem;
+        border-radius: 1rem;
+        color: var(--ark-ink);
+        text-decoration: none;
+        transition: box-shadow 0.15s, transform 0.15s;
+    }
+
+    .card-link:hover {
+        color: var(--ark-ink);
+        box-shadow: var(--ark-shadow);
+        transform: translateY(-1px);
+    }
+
+    .card-title {
+        font-family: var(--font-serif);
+        font-size: 1.2rem;
+        font-weight: 700;
+        line-height: 1.3;
+        color: var(--ark-accent);
+        overflow-wrap: anywhere;
+    }
+
+    .chip {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+        padding: 0 1.1rem;
+        border: 1px solid var(--ark-line-strong);
+        border-radius: 999px;
+        background: var(--ark-surface);
+        color: var(--ark-ink);
+        font-weight: 550;
+        text-decoration: none;
+    }
+
+    .chip:hover {
+        background: var(--ark-soft);
+        color: var(--ark-ink);
+    }
+
+    .chip[aria-current='true'] {
+        background: var(--ark-accent);
+        border-color: var(--ark-accent);
+        color: var(--ark-on-accent);
+    }
+
+    .notice {
+        padding: 1rem 1.25rem;
+        border-left: 4px solid var(--ark-notice);
+        border-radius: 0.5rem;
+        background: var(--ark-soft);
+    }
+
+    /* Reading view: a field manual. Serif text on a comfortable measure. */
+    .article-body {
+        font-family: var(--font-serif);
+        font-size: 1.1875rem;
+        line-height: 1.7;
+        overflow-wrap: break-word;
+    }
+
+    /* Archive content arrives nested in wrappers, so spacing cannot rely on direct children. */
+    .article-body :where(p, ul, ol, dl, figure, blockquote, pre, .table-scroll, img) {
+        margin-top: 1.15em;
+    }
+
+    .article-body > :first-child,
+    .article-body > :first-child > :first-child,
+    .article-body > :first-child > :first-child > :first-child {
+        margin-top: 0;
+    }
+
+    .article-body :where(li, td, th, figure, a) > :where(p, ul, ol, img):first-child {
+        margin-top: 0;
+    }
+
+    .article-body a:has(> img) {
+        display: block;
+        margin-top: 1.15em;
+    }
+
+    .article-body h2,
+    .article-body h3,
+    .article-body h4 {
+        font-family: var(--font-serif);
+        line-height: 1.25;
+        font-weight: 700;
+        margin-top: 2.2em;
+    }
+
+    .article-body h2 {
+        font-size: 1.6rem;
+    }
+
+    .article-body h3 {
+        font-size: 1.3rem;
+    }
+
+    .article-body ul,
+    .article-body ol {
+        padding-left: 1.4em;
+    }
+
+    .article-body ul {
+        list-style: disc;
+    }
+
+    .article-body ol {
+        list-style: decimal;
+    }
+
+    .article-body li::marker {
+        color: var(--ark-muted);
+    }
+
+    .article-body li + li {
+        margin-top: 0.35em;
+    }
+
+    .article-body img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 0.75rem;
+        background: #f8f5ee;
+    }
+
+    .article-body figure,
+    .article-body p > img:only-child {
+        max-width: min(100%, 34rem);
+    }
+
+    .article-body figcaption {
+        margin-top: 0.5em;
+        font-family: var(--font-sans);
+        font-size: 0.9rem;
+        color: var(--ark-muted);
+    }
+
+    .article-body blockquote {
+        padding: 0.9em 1.2em;
+        border-left: 4px solid var(--ark-notice);
+        border-radius: 0.5rem;
+        background: var(--ark-soft);
+    }
+
+    /*
+     * Tables wrap their text and take the width they need. Only a table that is still
+     * too wide for the screen can be moved sideways, without a frame around it.
+     */
+    .article-body .table-scroll {
+        overflow-x: auto;
+    }
+
+    .article-body table {
+        border-collapse: collapse;
+        font-family: var(--font-sans);
+        font-size: 0.95rem;
+        line-height: 1.45;
+    }
+
+    .article-body .table-scroll > table {
+        min-width: min(100%, 24rem);
+        border-top: 2px solid var(--ark-line-strong);
+        border-bottom: 2px solid var(--ark-line-strong);
+    }
+
+    .article-body th,
+    .article-body td {
+        padding: 0.55em 0.9em 0.55em 0;
+        text-align: left;
+        vertical-align: top;
+        border-bottom: 1px solid var(--ark-line);
+    }
+
+    .article-body th {
+        font-weight: 650;
+    }
+
+    .article-body thead th,
+    .article-body tr:first-child > th {
+        border-bottom-color: var(--ark-line-strong);
+    }
+
+    .article-body tr:last-child > td,
+    .article-body tr:last-child > th {
+        border-bottom: 0;
+    }
+
+    .article-body dt {
+        font-weight: 700;
+    }
+
+    .article-body dd {
+        padding-left: 1.4em;
+    }
+
+    .article-body sup,
+    .article-body sub {
+        font-family: var(--font-sans);
+        font-size: 0.72em;
+        line-height: 0;
+    }
+
+    .article-body td img,
+    .article-body th img {
+        max-width: 12rem;
+    }
+
+    .article-body .external-link::after {
+        content: '\00a0↗';
+        font-family: var(--font-sans);
+        font-size: 0.85em;
+    }
+
+    /* Footnotes and the archive's own licence note step back behind the text. */
+    .article-body .references {
+        margin-top: 2.5em;
+        padding-top: 1.2em;
+        border-top: 1px solid var(--ark-line);
+        font-family: var(--font-sans);
+        font-size: 0.9rem;
+        line-height: 1.5;
+        color: var(--ark-muted);
+    }
+
+    .article-body .source-note {
+        margin-top: 2em;
+        padding: 0.9em 1.1em;
+        border-radius: 0.75rem;
+        background: var(--ark-soft);
+        font-family: var(--font-sans);
+        font-size: 0.9rem;
+        line-height: 1.5;
+        color: var(--ark-muted);
+    }
+
+    .article-body code {
+        font-size: 0.9em;
+        background: var(--ark-soft);
+        border-radius: 4px;
+        padding: 0.05em 0.3em;
+    }
+
+    /* Fact sheet beside the text. Label left, value right, everything wraps. */
+    .factsheet {
+        font-size: 0.9rem;
+        line-height: 1.45;
+        overflow-wrap: break-word;
+        hyphens: auto;
+    }
+
+    .factsheet table table {
+        overflow-wrap: anywhere;
+        hyphens: manual;
+    }
+
+    .factsheet table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .factsheet th,
+    .factsheet td {
+        padding: 0.4em 0.6em 0.4em 0;
+        text-align: left;
+        vertical-align: top;
+        border-bottom: 1px solid var(--ark-line);
+    }
+
+    .factsheet > table > tbody > tr > td:first-child:not([colspan]) {
+        width: 46%;
+        color: var(--ark-muted);
+    }
+
+    .factsheet th[colspan] {
+        padding-top: 1.1em;
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ark-muted);
+        border-bottom-color: var(--ark-line-strong);
+    }
+
+    .factsheet tr:first-child > th[colspan] {
+        padding-top: 0;
+    }
+
+    .factsheet td[colspan] {
+        padding-right: 0;
+    }
+
+    .factsheet table table th,
+    .factsheet table table td {
+        padding: 0.35em 0.45em 0.35em 0;
+        font-size: 0.78rem;
+    }
+
+    .factsheet table table tr > :last-child {
+        padding-right: 0;
+    }
+
+    .factsheet ul {
+        list-style: none;
+    }
+
+    .factsheet img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 0.5rem;
+    }
+
+    .factsheet sup,
+    .factsheet sub {
+        font-size: 0.75em;
+        line-height: 0;
+    }
+
+    .factsheet .external-link::after {
+        content: '\00a0↗';
+        font-size: 0.85em;
+    }
+}

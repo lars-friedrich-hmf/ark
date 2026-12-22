@@ -1,0 +1,68 @@
+name: Prüfung
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests und Asset-Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: intl, pdo_sqlite, zip
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: php artisan test
+      - run: vendor/bin/pint --test
+
+  compose:
+    name: Compose-Installation (amd64, Compose 2.20.1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Docker Compose 2.20.1 bereitstellen (Version der Referenzinstallation)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/docker-compose" https://github.com/docker/compose/releases/download/v2.20.1/docker-compose-linux-x86_64
+          chmod +x "$RUNNER_TEMP/docker-compose"
+      - name: Installation starten und prüfen
+        env:
+          ARK_SOURCE: https://github.com/${{ github.repository }}
+          ARK_VERSION: ${{ github.sha }}
+        run: ARK_BUILD_DATE="$(date -u +%Y-%m-%d)" COMPOSE="$RUNNER_TEMP/docker-compose" SMOKE_BLOCK_WAN=1 docker/smoke-test.sh
+      # Published are exactly the images that just passed the installation test.
+      - name: Getestete Images veröffentlichen (nur Hauptzweig)
+        if: github.ref == 'refs/heads/main'
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          for name in app web kiwix; do
+            for tag in latest "sha-${GITHUB_SHA::7}"; do
+              docker tag "ark-${name}:local" "ghcr.io/${owner}/ark-${name}:${tag}"
+              docker push --quiet "ghcr.io/${owner}/ark-${name}:${tag}"
+            done
+          done
