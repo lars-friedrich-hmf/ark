@@ -25,7 +25,7 @@ class ArchiveOriginalTest extends TestCase
         Http::preventStrayRequests();
         $base = 'http://kiwix.test/content/'.self::BOOK;
 
-        Http::fake(fn (Request $request) => match ($request->url()) {
+        Http::fake(fn (Request $request) => match (strtok($request->url(), '?')) {
             $base.'/' => Http::response('', 302, ['Location' => $base.'/ordner/']),
             $base.'/ordner/' => Http::response('<html><script>start()</script><a href="buch.pdf">Buch</a></html>', 200, ['Content-Type' => 'text/html; charset=utf-8']),
             $base.'/ordner/buch.pdf' => $request->hasHeader('Range')

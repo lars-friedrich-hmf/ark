@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\Sources\Pages\ListSources;
+use App\Kiwix\KiwixClient;
 use App\Kiwix\SyncCatalog;
 use App\Models\Article;
 use App\Models\Source;
@@ -30,7 +31,7 @@ class ArchiveTest extends TestCase
     {
         Http::preventStrayRequests();
         Http::fake([
-            'kiwix.test/catalog/v2/entries' => Http::response($this->fixture('catalog.xml'), 200, ['Content-Type' => 'application/atom+xml']),
+            'kiwix.test/catalog/v2/entries*' => Http::response($this->fixture('catalog.xml'), 200, ['Content-Type' => 'application/atom+xml']),
             'kiwix.test/search*' => Http::response($this->fixture('search.xml'), 200, ['Content-Type' => 'application/rss+xml; charset=utf-8']),
             'kiwix.test/content/'.self::BOOK.'/Kompost' => Http::response($this->fixture('article.html'), 200, ['Content-Type' => 'text/html']),
             'kiwix.test/content/'.self::BOOK.'/Humus' => Http::response('', 302, ['Location' => 'http://kiwix.test/content/'.self::BOOK.'/Kompost']),
@@ -79,7 +80,7 @@ class ArchiveTest extends TestCase
         Source::sole()->update(['is_published' => true, 'title' => 'Mein Gartenwiki']);
 
         Http::swap(new Factory);
-        Http::fake(['kiwix.test/catalog/v2/entries' => Http::response(
+        Http::fake(['kiwix.test/catalog/v2/entries*' => Http::response(
             str_replace(['2026-10-16', '_2026-10'], ['2026-12-01', '_2026-12'], $this->fixture('catalog.xml'))
         )]);
 
@@ -252,5 +253,14 @@ class ArchiveTest extends TestCase
 
         config(['ark.kiwix.url' => '']);
         $this->artisan('ark:sync-archives')->expectsOutputToContain('Kiwix ist nicht eingerichtet.')->assertFailed();
+    }
+
+    public function test_the_whole_catalog_is_requested_not_just_the_first_page(): void
+    {
+        $this->fakeKiwix();
+
+        app(KiwixClient::class)->catalog();
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/catalog/v2/entries') && ($request->data()['count'] ?? null) == -1);
     }
 }

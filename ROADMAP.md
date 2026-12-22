@@ -333,6 +333,7 @@ Geprüft:
 - CI zu `62367c4`: alle sechs Jobs erfolgreich, darunter der neue Schritt „Originalansicht“ im Compose-Test auf amd64 und arm64 (zweite Adresse hinter nginx, Abschottung auf beiden Adressen, nichts außer Archivinhalten erreichbar) und die Installation nach Weg A.
 - Fehler nach der ersten Fassung, auf dem Mac gefunden: Unter einem anderen Namen der Hauptadresse blieb der Rahmen leer, weil die zweite Adresse das Einbetten nur unter demselben Rechnernamen erlaubte. Behoben, die Einschränkung gilt nur noch auf der Adresse von ARK.
 - Vom Nutzer am NAS gemeldet, nicht von mir geprüft: Update eingespielt und erreichbar (Aufruf über `http://`), Sammel-Download läuft. Dabei aufgefallen: Geladene Archive erschienen erst nach dem letzten Download der Warteschlange unter „Quellen“, weil die Erkennung hinter allen wartenden Downloads eingereiht war. Behoben: Jeder Download erkennt zuerst, was seine Vorgänger hinterlassen haben (115 Tests). Auf dem NAS noch nicht bestätigt.
+- Vom Nutzer am NAS gemeldet: „Archive suchen“ erkannte nur zehn Archive. Ursache: Kiwix beantwortet die Katalogabfrage ohne Angabe einer Anzahl nur mit den ersten zehn Einträgen. ARK fragt jetzt den ganzen Katalog ab (`count=-1`, gegen das lokale Kiwix 3.8.2 mit sieben Archiven geprüft: `count=3` liefert drei, `count=-1` alle sieben; 116 Tests). Mit mehr als zehn Archiven nur auf dem NAS prüfbar, dort noch nicht bestätigt.
 
 Nicht geprüft:
 

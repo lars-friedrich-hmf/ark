@@ -29,7 +29,8 @@ class KiwixClient
      */
     public function catalog(): array
     {
-        $xml = $this->xml($this->get('/catalog/v2/entries'));
+        // Without a count Kiwix answers with the first ten entries only. A negative count means all.
+        $xml = $this->xml($this->get('/catalog/v2/entries', ['count' => -1]));
         $entries = [];
 
         foreach ($xml->entry as $entry) {

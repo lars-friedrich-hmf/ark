@@ -79,7 +79,7 @@ class ArchiveUpdateTest extends TestCase
                     ['beispielwiki_de_garten', 'mini', $catalogVersion],
                     ['beispielwiki_de_garten', 'maxi', '2027-01'],
                 ], 'https://lb.download.kiwix.org/zim/test/%s.zim.meta4')),
-                $request->url() === 'http://kiwix.test/catalog/v2/entries' => Http::response($this->feed(
+                str_starts_with($request->url(), 'http://kiwix.test/catalog/v2/entries') => Http::response($this->feed(
                     array_map(fn (string $book) => ['beispielwiki_de_garten', 'mini', substr($book, -7), $book], $served),
                     '/content/%s',
                     'text/html',
