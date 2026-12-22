@@ -32,6 +32,8 @@ class ArchiveOriginalTest extends TestCase
                 ? Http::response('PDF-', 206, ['Content-Type' => 'application/pdf', 'Content-Range' => 'bytes 0-3/12', 'Accept-Ranges' => 'bytes'])
                 : Http::response('PDF-TESTDATEN', 200, ['Content-Type' => 'application/pdf', 'Accept-Ranges' => 'bytes']),
             $base.'/app.js' => Http::response('start = () => 1', 200, ['Content-Type' => 'application/javascript']),
+            $base.'/stil.css' => Http::response('body{}', 200, ['Content-Type' => 'application/octet-stream']),
+            $base.'/daten.bin' => Http::response('x', 200, ['Content-Type' => 'application/octet-stream']),
             'http://kiwix.test/catalog/v2/entries' => Http::response($this->catalog()),
             default => Http::response('', 404),
         });
@@ -191,5 +193,13 @@ class ArchiveOriginalTest extends TestCase
         Source::query()->update(['display' => Source::DISPLAY_READER]);
         app(SyncCatalog::class)();
         $this->assertSame(0, Source::where('display', Source::DISPLAY_ORIGINAL)->count());
+    }
+
+    public function test_files_stored_without_a_type_get_one_from_their_name(): void
+    {
+        $this->archive();
+
+        $this->get('/original/handbuch/stil.css')->assertOk()->assertHeader('Content-Type', 'text/css; charset=utf-8');
+        $this->get('/original/handbuch/daten.bin')->assertOk()->assertHeader('Content-Type', 'application/octet-stream');
     }
 }

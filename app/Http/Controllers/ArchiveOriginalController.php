@@ -30,6 +30,16 @@ class ArchiveOriginalController extends Controller
     /** Shown by the browser itself. Its viewer does not start inside a sandbox. */
     private const VIEWER_TYPES = ['application/pdf'];
 
+    private const TYPES_BY_EXTENSION = [
+        'css' => 'text/css', 'js' => 'text/javascript', 'mjs' => 'text/javascript', 'json' => 'application/json',
+        'html' => 'text/html', 'htm' => 'text/html', 'txt' => 'text/plain', 'xml' => 'application/xml',
+        'svg' => 'image/svg+xml', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg',
+        'gif' => 'image/gif', 'webp' => 'image/webp', 'ico' => 'image/x-icon',
+        'woff' => 'font/woff', 'woff2' => 'font/woff2', 'ttf' => 'font/ttf', 'otf' => 'font/otf',
+        'mp4' => 'video/mp4', 'webm' => 'video/webm', 'ogv' => 'video/ogg', 'mp3' => 'audio/mpeg', 'ogg' => 'audio/ogg',
+        'pdf' => 'application/pdf', 'wasm' => 'application/wasm', 'vtt' => 'text/vtt',
+    ];
+
     private const PASSED_HEADERS = ['Content-Type', 'Content-Length', 'Content-Range', 'Accept-Ranges', 'ETag', 'Last-Modified'];
 
     public static function url(Source $source, string $path = ''): string
@@ -87,6 +97,16 @@ class ArchiveOriginalController extends Controller
 
         $separateOrigin = (int) $request->server('SERVER_PORT') === config('ark.archive_internal_port');
         $type = strtolower(trim(explode(';', (string) ($headers['Content-Type'] ?? ''))[0]));
+
+        // Some archives store their files without a type. Browsers refuse such a style sheet or
+        // script because of "nosniff", so the type is taken from the file name instead.
+        if (in_array($type, ['', 'application/octet-stream'], true)) {
+            $known = self::TYPES_BY_EXTENSION[strtolower(pathinfo($path, PATHINFO_EXTENSION))] ?? null;
+
+            if ($known !== null) {
+                $headers['Content-Type'] = $type = $known;
+            }
+        }
         // Through the second address the content is public reading matter without any session, and
         // the frame page may be reached under another name (reverse proxy, HTTPS). Framing is only
         // restricted on ARK's own address.
