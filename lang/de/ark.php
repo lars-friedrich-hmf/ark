@@ -39,8 +39,6 @@ return [
     'home' => [
         // The only text with markup: <em> carries the colour gradient.
         'headline' => 'Wissen, das <em>bleibt.</em>',
-        'offline_ready' => 'ohne Internet verfügbar',
-        'tagline' => 'Nachschlagen, wenn es darauf ankommt. Alles liegt auf diesem Gerät im eigenen Netz.',
         'topics' => 'Themen',
         'featured' => 'Schnellzugriffe',
         'archives' => 'Wissensarchive',

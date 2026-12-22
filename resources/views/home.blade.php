@@ -2,8 +2,7 @@
     <section class="hero -mx-4 -mt-6 px-4 pb-14 pt-14 text-center sm:-mx-8 sm:-mt-10 sm:px-8 sm:pb-20 sm:pt-24">
         <div class="aurora" aria-hidden="true"></div>
         <div class="mx-auto max-w-3xl">
-            <p class="status-pill"><span class="max-sm:hidden">{{ trans_choice('ark.footer.sources', $footerSourceCount, ['count' => $footerSourceCount]) }} ·</span> {{ __('ark.home.offline_ready') }}</p>
-            <x-search-form hero class="mt-7 [&_.search-bar]:text-left" />
+            <x-search-form hero class="[&_.search-bar]:text-left" />
         </div>
 
         @if ($topics->isNotEmpty())

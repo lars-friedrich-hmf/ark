@@ -3,7 +3,6 @@
 <form action="{{ route('search') }}" method="get" role="search" {{ $attributes }}>
     @if ($hero)
         <h1 class="hero-title">{!! __('ark.home.headline') !!}</h1>
-        <p class="mx-auto mt-5 max-w-xl text-lg text-muted sm:text-xl">{{ __('ark.home.tagline') }}</p>
     @endif
     <label for="q" class="sr-only">{{ __('ark.search.label') }}</label>
     <div class="search-bar {{ $hero ? 'search-bar-hero mt-9' : '' }}">
