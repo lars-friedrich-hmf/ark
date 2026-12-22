@@ -267,7 +267,7 @@ Geprüft:
 - Die Images `ark-app`, `ark-web` und `ark-kiwix` lassen sich ohne Anmeldung abfragen (Marken und Manifest von `latest` anonym abgerufen).
 - Beobachtung: Der erste Push eines neuen Pakets wird von der Registry einmal mit „denied“ abgelehnt, der nächste Versuch gelingt. Das hat zwei Läufe scheitern lassen. Der Veröffentlichungsschritt versucht es jetzt bis zu dreimal.
 
-Nicht geprüft: Laden der öffentlichen Images auf dem NAS ohne Anmeldung, `arm64`, Drittanbieterhinweise.
+Nicht geprüft: Laden der öffentlichen Images auf dem NAS ohne Anmeldung, `arm64`.
 
 ## Phase 4 · Erste öffentliche Version
 
@@ -275,7 +275,7 @@ Nicht geprüft: Laden der öffentlichen Images auf dem NAS ohne Anmeldung, `arm6
 - [ ] Sicherung und Wiederherstellung verifizieren. Fehlerhilfe, Update und Deinstallation ohne Datenverlust testen.
   - Sicherung und Wiederherstellung der Datenbank sind umgesetzt und lokal geprüft (siehe „Sicherung der Datenbank“). Offen: Container, NAS, Deinstallation.
 - [ ] Lokales NAS-Profil, persönliche Werte, Archive, Datenbanken und Secrets aus der Veröffentlichung ausschließen. Interne Dateiverweise für die öffentliche Fassung bereinigen. Lizenzentscheidung und Drittanbieterhinweise klären.
-  - Erledigt am 22.12.2026: lokales Installationsprofil und interne Arbeitsdateien aus dem Repository genommen, Lizenz MIT. Offen: Drittanbieterhinweise.
+  - Erledigt am 22.12.2026: lokales Installationsprofil und interne Arbeitsdateien aus dem Repository genommen, Lizenz MIT. Drittanbieterhinweise stehen in `DRITTANBIETER.md` (PHP-Pakete aus `composer licenses --no-dev`, die übrigen Angaben von Hand zusammengestellt und nicht rechtlich geprüft).
 - [ ] Vor öffentlicher Freigabe dokumentierte Versionsstände und Release-Links prüfen. Keine Veröffentlichung ohne ausdrücklichen Auftrag.
 
 ## Danach

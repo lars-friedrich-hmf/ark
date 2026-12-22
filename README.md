@@ -471,4 +471,4 @@ Auf der Synology, sobald das Release vorliegt (🚧):
 
 ## Lizenz und Inhalte
 
-ARK steht unter der MIT-Lizenz, siehe [LICENSE](LICENSE). Die mitgelieferten Bibliotheken haben eigene Lizenzen. Die Lizenzen der Wissensquellen sind davon getrennt und gelten je Quelle. ARK zeigt den Quellenhinweis unter jedem Artikel an. ARK liefert keine fremden Archive oder geschützten Inhalte mit, enthält keine Telemetrie und verlangt keine externe Registrierung.
+ARK steht unter der MIT-Lizenz, siehe [LICENSE](LICENSE). Die mitgelieferten Bibliotheken und Programme haben eigene Lizenzen, siehe [Hinweise zu Drittanbietern](DRITTANBIETER.md). Die Lizenzen der Wissensquellen sind davon getrennt und gelten je Quelle. ARK zeigt den Quellenhinweis unter jedem Artikel an. ARK liefert keine fremden Archive oder geschützten Inhalte mit, enthält keine Telemetrie und verlangt keine externe Registrierung.
