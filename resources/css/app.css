@@ -300,22 +300,6 @@
         color: var(--ark-muted);
     }
 
-    kbd {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 1.5rem;
-        height: 1.5rem;
-        padding: 0 0.35rem;
-        border: 1px solid var(--ark-line-strong);
-        border-bottom-width: 2px;
-        border-radius: 0.4rem;
-        background: var(--ark-bg);
-        color: var(--ark-muted);
-        font-family: var(--font-mono);
-        font-size: 0.72rem;
-    }
-
     /* ---------- Buttons and fields ---------- */
     .button {
         display: inline-flex;

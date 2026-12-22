@@ -17,7 +17,6 @@ return [
         'label' => 'Wissen durchsuchen',
         'placeholder' => 'z. B. Kartoffeln lagern',
         'submit' => 'Suchen',
-        'shortcut' => 'Taste / springt in die Suche',
         'title' => 'Suche',
         'title_for' => 'Suche nach „:query“',
         'filter_source' => 'Quelle',

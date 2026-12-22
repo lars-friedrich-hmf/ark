@@ -37,25 +37,6 @@ Alpine.start();
 
 // Everything below is a convenience. Every page works without it.
 
-// "/" jumps into the search, as long as the reader is not typing somewhere.
-document.addEventListener('keydown', (event) => {
-    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) {
-        return;
-    }
-
-    if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]')) {
-        return;
-    }
-
-    const field = [...document.querySelectorAll('[data-search-focus]')].find((input) => input.offsetParent !== null);
-
-    if (field) {
-        event.preventDefault();
-        field.focus();
-        field.select();
-    }
-});
-
 // Reading view: a thin line shows how far the reader is, the table of contents follows along.
 const reading = document.querySelector('[data-reading]');
 

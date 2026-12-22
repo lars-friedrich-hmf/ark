@@ -26,8 +26,7 @@
                 <form action="{{ route('search') }}" method="get" role="search" class="header-search ml-auto hidden w-full max-w-sm md:flex">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
                     <label for="kopfsuche" class="sr-only">{{ __('ark.search.label') }}</label>
-                    <input id="kopfsuche" name="q" type="search" maxlength="200" autocomplete="off" enterkeyhint="search" placeholder="{{ __('ark.search.label') }}" data-search-focus>
-                    <kbd aria-hidden="true" title="{{ __('ark.search.shortcut') }}">/</kbd>
+                    <input id="kopfsuche" name="q" type="search" maxlength="200" autocomplete="off" enterkeyhint="search" placeholder="{{ __('ark.search.label') }}">
                 </form>
             @endunless
 
