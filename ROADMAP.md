@@ -240,9 +240,10 @@ Geprüft (`php artisan test`, 80 Tests, davon 5 neu, auf einer Datenbankdatei st
 
 Echter Lauf auf dem Mac: `php artisan ark:backup` bei laufendem Entwicklungsserver, Seite danach weiter erreichbar. Auf einer Kopie der Entwicklungsdatenbank: Sicherung, alle Artikel gelöscht (0), Sicherung zurückkopiert, danach wieder 3 Artikel und 2 Quellen.
 
+Im Container geprüft (GitHub Actions, Lauf zu Commit `4b031c1`): Sicherung im laufenden Betrieb, Artikel gelöscht (404), Projekt angehalten, Datenbank zurückkopiert, gestartet, Artikel wieder lesbar.
+
 Nicht geprüft:
 
-- Der Lauf im Container. Ein Schritt im Compose-Test (Sicherung, Artikel löschen, anhalten, zurückkopieren, starten, Artikel wieder lesbar) ist geschrieben, lief aber noch nicht, weil auf dem Mac kein Docker läuft und noch nicht gepusht wurde.
 - Der nächtliche Lauf über den Scheduler, das NAS, die Aufnahme in Hyper Backup.
 - Wiederherstellung auf einem anderen Gerät und nach Verlust des Schlüssels. Sicherung unter hoher Schreiblast.
 
@@ -252,7 +253,21 @@ Umgesetzt: Der automatische Bau schreibt Commit und Bautag in das App-Image (`AR
 
 Geprüft: `php artisan test` (81 Tests, davon 1 neu): Angabe erscheint in der Verwaltung, Leseseiten nennen sie nicht, ohne Angabe steht „Entwicklungsstand“.
 
-Nicht geprüft: Aussehen im Browser (mobil und Desktop), die Angabe in einem gebauten Image. Ein Schritt im Compose-Test dafür ist geschrieben, lief aber noch nicht.
+Im Container geprüft (GitHub Actions, Lauf zu Commit `4b031c1`): Das gebaute Image kennt seine Version.
+
+Nicht geprüft: Aussehen im Browser (mobil und Desktop).
+
+### Veröffentlichung · 22.12.2026
+
+Auf Wunsch des Eigentümers: Repository neu und öffentlich angelegt, mit frischer Historie, MIT-Lizenz und ohne das lokale Installationsprofil und interne Arbeitsdateien. Das frühere private Repository und seine Images hat der Eigentümer gelöscht. Ältere Abschnitte dieser Datei nennen Commits aus der früheren Historie, die es hier nicht mehr gibt.
+
+Geprüft:
+
+- GitHub Actions, Lauf zu Commit `4b031c1`: Tests, Asset-Build und der vollständige Installationstest bestanden, alle drei Images veröffentlicht.
+- Die Images `ark-app`, `ark-web` und `ark-kiwix` lassen sich ohne Anmeldung abfragen (Marken und Manifest von `latest` anonym abgerufen).
+- Beobachtung: Der erste Push eines neuen Pakets wird von der Registry einmal mit „denied“ abgelehnt, der nächste Versuch gelingt. Das hat zwei Läufe scheitern lassen. Der Veröffentlichungsschritt versucht es jetzt bis zu dreimal.
+
+Nicht geprüft: Laden der öffentlichen Images auf dem NAS ohne Anmeldung, `arm64`, Drittanbieterhinweise.
 
 ## Phase 4 · Erste öffentliche Version
 

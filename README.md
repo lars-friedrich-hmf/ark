@@ -205,12 +205,7 @@ Bei jedem Stand des Hauptzweigs baut GitHub die drei Images von ARK, prüft sie 
    ```
 
    `PUID` und `PGID` sind die Nummern aus Kapitel 4, `APP_URL` und `ARK_ALLOWED_HOSTS` dein Name aus Kapitel 3. Die Zeilen mit `ARK_IMAGE_…` bleiben auskommentiert.
-4. **Zugang zur Registry einrichten.** Solange das Repository privat ist, sind es auch die Images. Das NAS braucht ein Zugriffstoken, das nur Pakete lesen darf.
-   1. Auf GitHub: Settings → Developer settings → Personal access tokens → **Tokens (classic)** → „Generate new token (classic)“. Nur `read:packages` anhaken. Fein abgestufte Tokens funktionieren hier nicht.
-   2. Am NAS per SSH anmelden (SSH wie in Kapitel 4 kurz einschalten) und eingeben: `sudo docker login ghcr.io -u dein-github-name`. Bei „Password“ das Token einfügen. Erfolgssignal: `Login Succeeded`.
-   3. Prüfen: `sudo docker pull ghcr.io/lars-friedrich-hmf/ark-web:latest` lädt das Image.
-
-   Der Eintrag unter Container Manager → Registrierung genügt nicht: Auf der Referenzinstallation scheiterte das Erstellen des Projekts damit an `unauthorized`. Das Token gehört nicht in `.env` und nicht in dieses Projekt.
+4. **Kein Zugang nötig.** Die Images sind öffentlich. Das NAS lädt sie ohne Anmeldung und ohne Token. Prüfen per SSH: `sudo docker pull ghcr.io/lars-friedrich-hmf/ark-web:latest` lädt das Image. War das Gerät früher an `ghcr.io` angemeldet, räumt `sudo docker logout ghcr.io` die alte Anmeldung weg.
 
 Die Bedeutung aller Einträge der `.env` steht in der Tabelle unter Weg B.
 
