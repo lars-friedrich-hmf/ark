@@ -30,6 +30,19 @@ return [
 
     'disks' => [
 
+        // Documents attached to articles. Readers get them through the article, where ARK checks
+        // the release first. The address below only answers links signed with the application key
+        // that expire after a short time. The administration uses them to show attached files.
+        'attachments' => [
+            'driver' => 'local',
+            'root' => env('ARK_ATTACHMENT_DIR', storage_path('app/attachments')),
+            'visibility' => 'private',
+            'serve' => true,
+            'url' => '/anhang',
+            'throw' => false,
+            'report' => false,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

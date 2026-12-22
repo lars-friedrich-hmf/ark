@@ -202,6 +202,7 @@ Bei jedem Stand des Hauptzweigs baut GitHub die drei Images von ARK, prüft sie 
    ARK_RUNTIME_PATH=/volume1/docker/ark/runtime
    ARK_ZIM_PATH=/volume1/ark/knowledge/zim
    ARK_ALLOWED_HOSTS=ark.home.arpa
+   ARK_ARCHIVE_URL=http://ark.home.arpa:8182
    ```
 
    `PUID` und `PGID` sind die Nummern aus Kapitel 4, `APP_URL` und `ARK_ALLOWED_HOSTS` dein Name aus Kapitel 3. Die Zeilen mit `ARK_IMAGE_…` bleiben auskommentiert.
@@ -231,6 +232,8 @@ Getestet mit Docker Compose 2.20.1 auf Linux (`amd64`). Du brauchst Docker mit C
 | `APP_URL` | Adresse im Browser | `http://localhost:8181` |
 | `ARK_HTTP_BIND` | `127.0.0.1` = nur von diesem Gerät erreichbar, `0.0.0.0` = im ganzen Netz | `127.0.0.1` |
 | `ARK_HTTP_PORT` | Port des Webservers | `8181` |
+| `ARK_ARCHIVE_URL` | Zweite Adresse für die Originalansicht von Archiven: wie `APP_URL`, aber mit dem Port aus `ARK_ARCHIVE_PORT` | `http://localhost:8182` |
+| `ARK_ARCHIVE_PORT`, `ARK_ARCHIVE_BIND` | Port und Netzwerkadresse dieser zweiten Adresse. Sie muss aus dem Heimnetz erreichbar sein | `8182`, `0.0.0.0` |
 | `PUID`, `PGID` | Benutzer- und Gruppennummer | `1000` |
 | `ARK_RUNTIME_PATH` | Ordner für Datenbank, Schlüssel und Protokolle | `./runtime` |
 | `ARK_ZIM_PATH` | Ordner mit den Wissensarchiven (`.zim`). Muss dem Benutzer aus `PUID` gehören und genug Platz bieten | `./runtime/zim` |
@@ -420,6 +423,22 @@ So fügst du ein Wissensarchiv von Hand hinzu (Weg B):
 5. **Freigeben.** In der Quellenliste auf „Freigeben“ klicken.
 6. **Prüfen.** Startseite öffnen: Das Archiv steht unter „Wissensarchive“. Einen Begriff suchen und einen Treffer öffnen.
 
+**Leseansicht und Originalansicht.** Jedes Archiv hat unter „Quellen“ → „Bearbeiten“ eine Darstellung:
+
+- **Leseansicht** · ARK bereinigt die Seiten und zeigt sie im eigenen Layout. Passt zu Wikipedia und verwandten Wikis und ist dort die Vorgabe.
+- **Originalansicht** · ARK zeigt die Seiten des Archivs unverändert in einem Rahmen unter der eigenen Kopfzeile. Das brauchen Archive mit eigener Bedienung, Skripten, PDF-Dateien oder Videos, zum Beispiel Stack Exchange, DevDocs, PhET-Simulationen oder PDF-Sammlungen. Für alle Archive außer den Wikis ist das die Vorgabe.
+
+**Die zweite Adresse.** Seiten in der Originalansicht führen eigene Skripte aus. Damit diese Skripte nie an die Verwaltung von ARK herankommen, liefert ARK sie über eine zweite Adresse aus: denselben Namen mit einem anderen Port, in der Vorgabe 8182. Für den Browser ist das eine fremde Herkunft. Unter dieser Adresse beantwortet ARK nichts außer freigegebenen Archivinhalten.
+
+- In `.env` steht dafür `ARK_ARCHIVE_URL`, zum Beispiel `http://ark.home.arpa:8182`. Der Name muss derselbe sein wie in `APP_URL`.
+- Der Port muss aus dem Heimnetz direkt erreichbar sein. Er läuft nicht über den Reverse Proxy aus Kapitel 8. Ist in DSM die Firewall eingeschaltet, gib Port 8182 für das Heimnetz frei (Systemsteuerung → Sicherheit → Firewall, 🚧 Klickpfad nicht geprüft).
+- Ohne `ARK_ARCHIVE_URL` bleibt die Originalansicht auf der Adresse von ARK und sperrt Skripte in eine strengere Abschottung. Einfache Archive funktionieren damit, Simulationen, Lehrbuch- und PDF-Sammlungen starten nicht.
+- 🚧 Mit HTTPS vor ARK braucht auch die zweite Adresse HTTPS. Das ist noch nicht beschrieben.
+
+Geprüft auf dem Entwicklungsrechner mit je einem kleinen Archiv: DevDocs, Stack Exchange, NHS Medicines, Open Textbook Library, PhET und einer PDF-Sammlung (`zimgit-water`), einschließlich Anzeige einer PDF-Datei im Rahmen. Im Container ist die zweite Adresse automatisch getestet, auf dem NAS 🚧 noch nicht. Nicht geprüft sind Karten (`maps_…`), Videos und sehr große Dateien.
+
+**Dokumente an eigenen Artikeln.** Im Formular eines Artikels lassen sich unter „Dokumente (PDF)“ bis zu 20 PDF-Dateien mit je höchstens 60 MB anhängen, zum Beispiel die Anleitung eines Geräts. Leser finden sie unter dem Artikel, sobald er freigegeben ist. Die Suche findet den Dateinamen, nicht den Inhalt der Datei. Die Dateien liegen in `runtime/database/attachments`.
+
 Ein Archiv entfernen: zuerst in der Verwaltung zurückziehen, dann die Datei löschen.
 
 Suche und Lesen am Handy im WLAN hat der Eigentümer am 22.12.2026 auf der Referenzinstallation als in Ordnung gemeldet.
@@ -463,6 +482,7 @@ Was wo liegt:
 |---|---|---|
 | `runtime/database` | Datenbank mit Artikeln, Konten und Freigaben, dazu der Schlüssel `app.key` | Ja, immer beides zusammen |
 | `runtime/database/backups` | Tägliche Kopien von Datenbank und Schlüssel, die letzten sieben | Ja, das ist der Ordner für deine Sicherung |
+| `runtime/database/attachments` | PDF-Dokumente, die an eigenen Artikeln hängen | Ja. Sie sind nicht Teil der täglichen Datenbankkopie |
 | `runtime/storage` | Zwischenspeicher | Nein, wird neu erzeugt |
 | `runtime/logs` | Protokolle | Nach Bedarf |
 | `runtime/zim` (oder `ARK_ZIM_PATH`) | Wissensarchive | Nach Bedarf, lassen sich neu herunterladen |
@@ -471,6 +491,7 @@ Was wo liegt:
 - **Neustart und Neuaufbau** · `docker compose down` und `docker compose up -d` löschen keine Daten. Getestet: Artikel, Freigaben und Schlüssel bleiben erhalten.
 - **Aktualisieren (Weg A)** · Neuere Images laden und neu starten: `docker compose pull`, dann `docker compose up -d`. Im Container Manager siehe Kapitel 6. Auf der Referenzinstallation hat der Eigentümer das am 22.12.2026 per SSH durchgeführt und als gelungen gemeldet.
 - **Meldungen des Workers** · Im Protokoll von `worker` steht stündlich, dass der Worker wegen erreichter Höchstlaufzeit beendet wurde. Das ist Absicht: Der Prozess wird ersetzt, der Container läuft weiter.
+- **Wenn eine neue Version eine neue `compose.yaml` braucht** · Manche Versionen bringen neue Einstellungen oder Ports mit, zuletzt die zweite Adresse für Archive. Ersetze dann `compose.yaml` im Projektordner durch die neue Datei aus dem Ordner `deploy`, ergänze die neuen Zeilen in `.env` und erstelle das Projekt neu. Deine Daten bleiben dabei erhalten.
 - **Welche Version läuft** · Die Verwaltung nennt am Fuß jeder Seite den Stand des laufenden Images, zum Beispiel „ARK · Version 1dde06e vom 22.12.2026“. Die Angabe entsteht beim automatischen Bau. Bei selbst gebauten Images (Weg B) steht dort „Entwicklungsstand ohne Versionsangabe“, solange du `ARK_VERSION` beim Bau nicht setzt. Dafür fragt ARK nichts im Internet ab.
 - **Neue Version suchen** · Verwaltung → Dashboard → „Nach neuer Version suchen“. Erst nach deiner Bestätigung fragt ARK bei der Registry von GitHub, welche Version zuletzt veröffentlicht wurde. Es wird nichts geladen und nichts verändert. Gibt es eine neuere, steht der Hinweis danach am Fuß der Verwaltung, bis du aktualisiert hast. Von selbst sucht ARK nie.
 - **Warum es keinen Knopf „Aktualisieren“ gibt** · Ein Container kann sich nicht selbst ersetzen. Dafür müsste ARK Docker auf dem Gerät steuern dürfen, und das käme vollen Rechten über alle anderen Container gleich.

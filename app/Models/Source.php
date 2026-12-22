@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['slug', 'type', 'title', 'language', 'version', 'license_note', 'is_published', 'last_verified_at', 'external_id', 'book', 'description', 'article_count', 'auto_update'])]
+#[Fillable(['slug', 'type', 'title', 'language', 'version', 'license_note', 'is_published', 'last_verified_at', 'external_id', 'book', 'description', 'article_count', 'auto_update', 'display'])]
 class Source extends Model
 {
     use HasFactory;
@@ -16,6 +16,12 @@ class Source extends Model
     public const TYPE_LOCAL = 'local';
 
     public const TYPE_ZIM = 'zim';
+
+    public const DISPLAY_READER = 'reader';
+
+    public const DISPLAY_ORIGINAL = 'original';
+
+    protected $attributes = ['display' => self::DISPLAY_READER];
 
     protected function casts(): array
     {

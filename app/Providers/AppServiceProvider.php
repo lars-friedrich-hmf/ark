@@ -12,6 +12,9 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // Device manuals are larger than Livewire's default limit of 12 MB for uploads.
+        config(['livewire.temporary_file_upload.rules' => ['required', 'file', 'max:'.(64 * 1024)]]);
+
         //
     }
 

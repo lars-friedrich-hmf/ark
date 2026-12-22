@@ -7,9 +7,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-#[Fillable(['source_id', 'slug', 'title', 'topic', 'language', 'excerpt', 'body', 'is_featured', 'is_published', 'published_at'])]
+#[Fillable(['source_id', 'slug', 'title', 'topic', 'language', 'excerpt', 'body', 'is_featured', 'is_published', 'published_at', 'attachments', 'attachment_names'])]
 class Article extends Model
 {
     use HasFactory;
@@ -20,20 +21,44 @@ class Article extends Model
             'is_featured' => 'boolean',
             'is_published' => 'boolean',
             'published_at' => 'datetime',
+            'attachments' => 'array',
+            'attachment_names' => 'array',
         ];
     }
 
     protected static function booted(): void
     {
+        // Files that are no longer attached, or whose article is gone, do not stay behind.
+        static::updated(function (Article $article): void {
+            Storage::disk('attachments')->delete(array_diff((array) $article->getOriginal('attachments'), (array) $article->attachments));
+        });
+        static::deleted(fn (Article $article) => Storage::disk('attachments')->delete((array) $article->attachments));
+
         static::saving(function (Article $article): void {
             $article->search_text = self::normalize(
                 $article->title.' '.$article->excerpt.' '.self::plainText((string) $article->body)
+                    .' '.implode(' ', array_column($article->documents(), 'name'))
             );
 
             if ($article->is_published && $article->published_at === null) {
                 $article->published_at = now();
             }
         });
+    }
+
+    /**
+     * The attached documents in their order, each with the name the administrator uploaded it under.
+     *
+     * @return list<array{path: string, name: string}>
+     */
+    public function documents(): array
+    {
+        $names = (array) $this->attachment_names;
+
+        return array_values(array_map(
+            fn (string $path) => ['path' => $path, 'name' => (string) ($names[$path] ?? basename($path))],
+            (array) $this->attachments,
+        ));
     }
 
     public function source(): BelongsTo

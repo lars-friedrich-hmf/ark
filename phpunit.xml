@@ -30,6 +30,8 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="KIWIX_URL" value="http://kiwix.test"/>
+        <env name="ARK_ARCHIVE_URL" value=""/>
+        <env name="ARK_ARCHIVE_INTERNAL_PORT" value="8082"/>
         <env name="ARK_UPDATE_IMAGE" value="registry.test/beispiel/ark-app"/>
         <env name="ARK_CATALOG_URL" value="https://catalog.test"/>
         <env name="PULSE_ENABLED" value="false"/>

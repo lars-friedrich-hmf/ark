@@ -6,6 +6,7 @@ use App\Kiwix\ArchiveHtmlCleaner;
 use App\Kiwix\KiwixClient;
 use App\Kiwix\KiwixUnavailable;
 use App\Models\Source;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class ArchiveController extends Controller
@@ -13,13 +14,20 @@ class ArchiveController extends Controller
     /** Media that may be passed through unchanged. Everything else in an archive is ignored. */
     private const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/svg+xml', 'image/avif'];
 
-    public function show(string $source, KiwixClient $kiwix, ArchiveHtmlCleaner $cleaner, string $path = ''): Response
+    public function show(Request $request, string $source, KiwixClient $kiwix, ArchiveHtmlCleaner $cleaner, string $path = ''): Response
     {
         // Unknown, unpublished and non-archive sources are indistinguishable: all are a 404.
         $source = Source::query()->visibleToReaders()
             ->where('type', Source::TYPE_ZIM)->where('slug', $source)->firstOrFail();
 
         abort_if(preg_match('#(^|/)\.\.?(/|$)|\\\\|\x00#', $path) === 1, 404);
+
+        if ($source->display === Source::DISPLAY_ORIGINAL) {
+            // The router drops a trailing slash, but inside an archive "folder/" and "folder" differ.
+            $slash = $path !== '' && str_ends_with($request->getPathInfo(), '/') ? '/' : '';
+
+            return response()->view('archive.original', ['source' => $source, 'path' => $path.$slash]);
+        }
 
         try {
             $entry = $kiwix->entry((string) $source->book, $path);
@@ -43,7 +51,10 @@ class ArchiveController extends Controller
             ]);
         }
 
-        abort_unless($entry['content_type'] === 'text/html', 404);
+        // Documents and media linked from a cleaned page are handed over unchanged.
+        if ($entry['content_type'] !== 'text/html') {
+            return redirect()->away(ArchiveOriginalController::url($source, $path));
+        }
 
         $content = $cleaner->clean(
             $entry['body'],

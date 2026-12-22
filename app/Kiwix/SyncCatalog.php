@@ -16,6 +16,9 @@ class SyncCatalog
         'nld' => 'nl', 'pol' => 'pl', 'por' => 'pt', 'rus' => 'ru', 'tur' => 'tr',
     ];
 
+    /** Archives built from MediaWiki read well in ARK's own layout. Everything else keeps its own pages. */
+    private const READER_CATEGORIES = ['wikipedia', 'wikibooks', 'wikiversity', 'wiktionary', 'wikivoyage', 'wikinews', 'wikiquote', 'wikisource'];
+
     public function __construct(private KiwixClient $kiwix) {}
 
     /**
@@ -40,6 +43,7 @@ class SyncCatalog
                 $source->slug = $this->uniqueSlug($externalId);
                 $source->title = $entry['title'];
                 $source->is_published = false;
+                $source->display = in_array($entry['category'] ?? '', self::READER_CATEGORIES, true) ? Source::DISPLAY_READER : Source::DISPLAY_ORIGINAL;
                 $created++;
             } elseif ($source->book !== $entry['book']) {
                 $updated++;

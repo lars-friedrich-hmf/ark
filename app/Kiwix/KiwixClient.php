@@ -6,6 +6,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Psr\Http\Message\StreamInterface;
 use SimpleXMLElement;
 use Throwable;
 
@@ -24,7 +25,7 @@ class KiwixClient
     }
 
     /**
-     * @return list<array{book: string, name: string, flavour: string, title: string, description: string, language: string, issued: ?string, article_count: ?int}>
+     * @return list<array{book: string, name: string, category: string, flavour: string, title: string, description: string, language: string, issued: ?string, article_count: ?int}>
      */
     public function catalog(): array
     {
@@ -48,6 +49,7 @@ class KiwixClient
             $entries[] = [
                 'book' => $book,
                 'name' => (string) $entry->name ?: $book,
+                'category' => (string) $entry->category,
                 'flavour' => (string) $entry->flavour,
                 'title' => (string) $entry->title ?: $book,
                 'description' => (string) $entry->summary,
@@ -65,13 +67,20 @@ class KiwixClient
      */
     public function search(string $book, string $pattern, int $start, int $length): array
     {
-        $xml = $this->xml($this->get('/search', [
+        $response = $this->get('/search', [
             'books.name' => $book,
             'pattern' => $pattern,
             'format' => 'xml',
             'start' => $start,
             'pageLength' => $length,
-        ]));
+        ], allowed: [200, 400, 404]);
+
+        // Archives without a full-text index cannot be searched. That is not an outage.
+        if ($response->status() !== 200) {
+            return ['total' => 0, 'items' => []];
+        }
+
+        $xml = $this->xml($response);
 
         $prefix = '/content/'.$book.'/';
         $items = [];
@@ -120,6 +129,52 @@ class KiwixClient
             'status' => 'ok',
             'content_type' => strtolower(trim(explode(';', (string) $response->header('Content-Type'))[0])),
             'body' => $response->body(),
+        ];
+    }
+
+    /**
+     * Opens one entry of an archive without reading it into memory, for large files and partial requests.
+     *
+     * @param  array<string, string>  $headers
+     * @return array{status: 'ok', code: int, headers: array<string, string>, body: StreamInterface}|array{status: 'redirect', path: string}|array{status: 'missing'}
+     */
+    public function stream(string $book, string $path, array $headers = []): array
+    {
+        if (! $this->isConfigured()) {
+            throw new KiwixUnavailable('Kiwix is not configured.');
+        }
+
+        try {
+            $response = Http::connectTimeout(2)->timeout(0)->withoutRedirecting()
+                ->withOptions(['stream' => true, 'read_timeout' => 30])
+                ->withHeaders($headers)
+                ->get(config('ark.kiwix.url').'/content/'.rawurlencode($book).'/'.$this->encodePath($path));
+        } catch (ConnectionException $e) {
+            throw new KiwixUnavailable('Kiwix is not reachable.', previous: $e);
+        }
+
+        if ($response->status() === 404) {
+            return ['status' => 'missing'];
+        }
+
+        if ($response->status() === 302) {
+            $target = parse_url((string) $response->header('Location'), PHP_URL_PATH) ?: '';
+            $prefix = '/content/'.rawurlencode($book).'/';
+
+            return str_starts_with($target, $prefix)
+                ? ['status' => 'redirect', 'path' => rawurldecode(substr($target, strlen($prefix)))]
+                : ['status' => 'missing'];
+        }
+
+        if (! in_array($response->status(), [200, 206, 304, 416], true)) {
+            throw new KiwixUnavailable('Kiwix answered with status '.$response->status().'.');
+        }
+
+        return [
+            'status' => 'ok',
+            'code' => $response->status(),
+            'headers' => collect($response->headers())->map(fn (array $values) => implode(', ', $values))->all(),
+            'body' => $response->toPsrResponse()->getBody(),
         ];
     }
 

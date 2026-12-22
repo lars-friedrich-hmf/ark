@@ -309,6 +309,35 @@ Nicht geprüft:
 - Die Leseansicht mit Archiven, die nicht von Wikipedia stammen (Stack Exchange, DevDocs, iFixit und andere). ARK liefert nur Textseiten und Bilder aus. PDF-Sammlungen, Karten und Simulationen sind damit nicht nutzbar.
 - Die Sammelaktionen im Browser.
 
+### Originalansicht für Archive und PDF-Dokumente · 22.12.2026
+
+Anlass: ARK zeigte aus Archiven nur bereinigte Textseiten und Bilder. Archive, die kleine Web-Anwendungen sind oder aus PDF-Dateien bestehen, waren damit nicht nutzbar.
+
+Umgesetzt:
+
+- Darstellung je Archiv: Leseansicht (wie bisher) oder Originalansicht. Neue Archive bekommen die Originalansicht, außer sie gehören zu den Wikis der Wikimedia-Projekte.
+- Originalansicht: unveränderte Archivseiten in einem Rahmen unter der Kopfzeile von ARK, ausgeliefert als Datenstrom mit Teilabrufen.
+- Zweite Adresse (`ARK_ARCHIVE_URL`, eigener Port des Webservers): Archivseiten haben dort eine eigene Herkunft und erreichen weder Sitzung noch Verwaltung von ARK. Unter ihr wird nur `/original/…` beantwortet. Ohne sie läuft die Originalansicht auf der Adresse von ARK in einer Abschottung ohne Herkunft.
+- PDF-Dateien aus Archiven zeigt der Browser im Rahmen an.
+- Eigene Artikel: bis zu 20 PDF-Dokumente als Anhang, Auslieferung nur bei freigegebenem Artikel und freigegebener Quelle.
+- Suche: Archive ohne Volltextindex gelten nicht mehr als „nicht erreichbar“.
+- Speicherorte für Sicherungen und Anhänge stehen jetzt fest im Image und hängen nicht mehr davon ab, ob die `compose.yaml` der Installation die passende Zeile schon enthält.
+- Die Verwaltung zeigt angehängte Dateien über Adressen unter `/anhang/…`, die mit dem Schlüssel der Anwendung signiert sind und nach kurzer Zeit verfallen. Ohne gültige Signatur gibt es dort nichts.
+
+Geprüft:
+
+- `php artisan test`: 114 Tests, davon 18 neu (Rahmenseite, Abschottung mit und ohne zweite Adresse, gefälschte Host-Angabe, abschließender Schrägstrich, PDF mit Teilabruf, Sichtbarkeit, Pfade, Darstellung neuer Archive, Dokumente an Artikeln).
+- Auf dem Mac mit zwei Entwicklungsservern als erste und zweite Adresse und sechs echten kleinen Archiven, geladen über `ark:download-archives` (erster echter Lauf des Sammelbefehls, sechs Downloads nacheinander): DevDocs Bash, Stack Exchange Sustainability, NHS Medicines, Open Textbook Library (sl), PhET (oc), `zimgit-water`. Alle zeigen im Headless-Browser ihre Startseite mit funktionierender Bedienung, eine PDF-Datei aus `zimgit-water` erscheint im Rahmen. Bildschirmfotos bei 1440 px, zwei bei 375 px gesichtet.
+- Ohne zweite Adresse (strenge Abschottung) starteten Open Textbook Library, PhET und `zimgit-water` nicht, DevDocs schon. Das ist der Grund für die zweite Adresse.
+- Dokument an einem Artikel: Anzeige unter dem Artikel bei 1440 px hell und 375 px dunkel, Abruf der Datei. Im Artikelformular der Verwaltung im Headless-Browser: vorhandene Datei wird angezeigt, eine Test-PDF hochgeladen und gespeichert, danach unter dem Artikel sichtbar. Keine Konsolenfehler, kein Überlauf bei 1440 und 375 px.
+
+Nicht geprüft:
+
+- Die zweite Adresse hinter nginx im Container (Schritt im Compose-Test geschrieben) und auf dem NAS, die Firewall von DSM.
+- Karten (`maps_…`), Videos, Dateien mit mehreren hundert Megabyte, iFixit, die großen Archive.
+- Hochladen im Container und auf dem NAS, Dateien nahe der Grenze von 60 MB.
+- Die Originalansicht auf einem echten Smartphone. HTTPS.
+
 ## Phase 4 · Erste öffentliche Version
 
 - [ ] Frische Installation in leerer Umgebung ausschließlich nach README. Jeden manuellen Zusatzschritt nachtragen. Teststatus für DSM und generische Docker-Installation separat ausweisen.

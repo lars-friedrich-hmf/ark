@@ -22,6 +22,8 @@ x-app: &app
     KIWIX_URL: ${KIWIX_URL:-http://kiwix:8080}
     ARK_ZIM_DIR: /data/zim
     ARK_BACKUP_DIR: /data/database/backups
+    ARK_ATTACHMENT_DIR: /data/database/attachments
+    ARK_ARCHIVE_URL: ${ARK_ARCHIVE_URL:-}
     DB_JOURNAL_MODE: wal
     DB_BUSY_TIMEOUT: 5000
     SESSION_DRIVER: database
@@ -72,6 +74,9 @@ services:
     ports:
       # Only this port is published. PHP and the database are never reachable from outside.
       - "${ARK_HTTP_BIND:-127.0.0.1}:${ARK_HTTP_PORT:-8181}:80"
+      # Second address for the original view of archives (see ARK_ARCHIVE_URL). It answers
+      # nothing but the content of released archives and has to be reachable from the home network.
+      - "${ARK_ARCHIVE_BIND:-0.0.0.0}:${ARK_ARCHIVE_PORT:-8182}:8082"
     networks:
       - ark
 

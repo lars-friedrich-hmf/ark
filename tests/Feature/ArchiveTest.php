@@ -200,7 +200,7 @@ class ArchiveTest extends TestCase
         $this->get('/quelle/unbekannt/Kompost')->assertNotFound();
     }
 
-    public function test_images_are_passed_through_sandboxed_and_other_files_are_refused(): void
+    public function test_images_are_passed_through_sandboxed_and_other_files_are_handed_to_the_original_view(): void
     {
         $this->fakeKiwix();
         $this->archive();
@@ -214,7 +214,8 @@ class ArchiveTest extends TestCase
         $svg = $this->get('/quelle/garten/bild.svg')->assertOk();
         $this->assertStringContainsString('sandbox', $svg->headers->get('Content-Security-Policy'));
 
-        $this->get('/quelle/garten/_mw_/startup.js')->assertNotFound();
+        // Never executed as part of an ARK page: the original view serves it with its own sandbox.
+        $this->get('/quelle/garten/_mw_/startup.js')->assertRedirect('/original/garten/_mw_/startup.js');
     }
 
     public function test_paths_cannot_escape_the_archive(): void

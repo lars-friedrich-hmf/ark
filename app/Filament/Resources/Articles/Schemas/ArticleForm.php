@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Articles\Schemas;
 
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -56,6 +57,19 @@ class ArticleForm
                     ->helperText(__('ark.admin.body_help'))
                     ->required()
                     ->rows(18)
+                    ->columnSpanFull(),
+                FileUpload::make('attachments')
+                    ->label(__('ark.admin.attachments'))
+                    ->helperText(__('ark.admin.attachments_help'))
+                    ->disk('attachments')
+                    ->visibility('private')
+                    ->multiple()
+                    ->reorderable()
+                    ->acceptedFileTypes(['application/pdf'])
+                    ->maxSize(60 * 1024)
+                    ->maxFiles(20)
+                    ->storeFileNamesIn('attachment_names')
+                    ->downloadable()
                     ->columnSpanFull(),
                 Toggle::make('is_featured')
                     ->label(__('ark.admin.featured'))

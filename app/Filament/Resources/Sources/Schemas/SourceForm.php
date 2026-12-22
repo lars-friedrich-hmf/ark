@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Sources\Schemas;
 
 use App\Models\Source;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -45,6 +46,15 @@ class SourceForm
                 Toggle::make('is_published')
                     ->label(__('ark.admin.published'))
                     ->helperText(__('ark.admin.source_published_help')),
+                Select::make('display')
+                    ->label(__('ark.admin.display'))
+                    ->helperText(__('ark.admin.display_help'))
+                    ->options([
+                        Source::DISPLAY_READER => __('ark.admin.display_reader'),
+                        Source::DISPLAY_ORIGINAL => __('ark.admin.display_original'),
+                    ])
+                    ->selectablePlaceholder(false)
+                    ->visible(fn (?Source $record): bool => (bool) $record?->isArchive()),
                 Toggle::make('auto_update')
                     ->label(__('ark.admin.auto_update'))
                     ->helperText(__('ark.admin.auto_update_help'))

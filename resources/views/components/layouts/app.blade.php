@@ -10,7 +10,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen flex flex-col bg-bg text-ink font-sans antialiased">
+<body class="{{ ($frame ?? false) ? 'h-dvh' : 'min-h-screen' }} flex flex-col bg-bg text-ink font-sans antialiased">
     <a href="#inhalt" class="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-10 button">{{ __('ark.skip_to_content') }}</a>
 
     <header>
@@ -44,6 +44,12 @@
         </nav>
     </header>
 
+    @if ($frame ?? false)
+        {{-- A page that hands the rest of the window to a frame: no padding, no footer. --}}
+        <main id="inhalt" class="flex min-h-0 flex-1 flex-col">
+            {{ $slot }}
+        </main>
+    @else
     <main id="inhalt" class="mx-auto w-full max-w-7xl flex-1 px-4 pb-16 pt-4 sm:px-8 sm:pt-8">
         {{ $slot }}
     </main>
@@ -57,5 +63,6 @@
             <p>{{ __('ark.footer.offline') }}</p>
         </div>
     </footer>
+    @endif
 </body>
 </html>

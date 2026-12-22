@@ -13,6 +13,8 @@ cd "$(dirname "$0")/../deploy"
 read -r -a COMPOSE_CMD <<< "${COMPOSE:-docker compose}"
 PORT="${SMOKE_PORT:-18181}"
 BASE="http://127.0.0.1:${PORT}"
+ARCHIVE_PORT="${SMOKE_ARCHIVE_PORT:-18182}"
+ARCHIVE_BASE="http://127.0.0.1:${ARCHIVE_PORT}"
 WORK="$(mktemp -d)"
 RUNTIME="${WORK}/runtime"
 ZIM_DIR="${WORK}/zim"
@@ -35,6 +37,9 @@ PUID=$(id -u)
 PGID=$(id -g)
 ARK_RUNTIME_PATH=${RUNTIME}
 ARK_ZIM_PATH=${ZIM_DIR}
+ARK_ARCHIVE_URL=${ARCHIVE_BASE}
+ARK_ARCHIVE_BIND=127.0.0.1
+ARK_ARCHIVE_PORT=${ARCHIVE_PORT}
 ARK_IMAGE_APP=ark-app:local
 ARK_IMAGE_WEB=ark-web:local
 ARK_IMAGE_KIWIX=ark-kiwix:local
@@ -221,6 +226,25 @@ if [ -f "${ZIM_DIR}/archive.zim.part" ]; then
     expect_body "${BASE}/quelle/${ARCHIVE_SLUG}/Gletscher" "Gletscher"
     expect_body "${BASE}/" "Klimawandel"
     ARCHIVE_READY=1
+
+    step "Originalansicht: Archivseiten kommen über die zweite Adresse und nur dort mit eigener Herkunft"
+    policy_of() { curl -s -o /dev/null -D - "$1" | tr -d '\r' | grep -i '^content-security-policy:' || true; }
+    expect_status 200 "${ARCHIVE_BASE}/original/${ARCHIVE_SLUG}/Gletscher"
+    grep -q 'allow-same-origin' <<< "$(policy_of "${ARCHIVE_BASE}/original/${ARCHIVE_SLUG}/Gletscher")" || die "Die zweite Adresse gibt Archivseiten keine eigene Herkunft"
+    ok "zweite Adresse: Skripte der Archivseite laufen in ihrer eigenen Herkunft"
+    expect_status 200 "${BASE}/original/${ARCHIVE_SLUG}/Gletscher"
+    main_policy="$(policy_of "${BASE}/original/${ARCHIVE_SLUG}/Gletscher")"
+    grep -q 'sandbox' <<< "${main_policy}" || die "Auf der Adresse von ARK fehlt die Abschottung der Archivseite"
+    if grep -q 'allow-same-origin' <<< "${main_policy}"; then die "Auf der Adresse von ARK dürfen Archivseiten keine Herkunft bekommen"; fi
+    ok "Adresse von ARK: Archivseiten laufen ohne Herkunft"
+    expect_status 404 "${ARCHIVE_BASE}/"
+    expect_status 404 "${ARCHIVE_BASE}/admin/login"
+    expect_status 404 "${ARCHIVE_BASE}/livewire/update"
+    expect_status 404 "${ARCHIVE_BASE}/original/gibt-es-nicht/x"
+    ok "zweite Adresse beantwortet nichts außer freigegebenen Archivinhalten"
+    dc exec -T app php artisan tinker --execute='App\Models\Source::where("type", "zim")->update(["display" => "original"]);' >/dev/null
+    expect_body "${BASE}/quelle/${ARCHIVE_SLUG}/Gletscher" "<iframe src=\"${ARCHIVE_BASE}/original/${ARCHIVE_SLUG}/Gletscher\""
+    dc exec -T app php artisan tinker --execute='App\Models\Source::where("type", "zim")->update(["display" => "reader"]);' >/dev/null
 
     step "Ausfall von Kiwix: eigene Inhalte bleiben lesbar, Archiv meldet sich verständlich ab"
     dc stop kiwix >/dev/null

@@ -36,6 +36,17 @@ return [
     ],
 
     /*
+    | Address of the second origin for the original view of archives, e.g. http://ark.home.arpa:8182.
+    | Archive pages run their own scripts. Served from another origin they cannot reach ARK's
+    | administration. Empty: the original view stays on ARK's own address with scripts locked into
+    | a sandbox without an origin, which simple archives survive and complex ones do not.
+    | A request counts as coming through that second address when the web server received it on
+    | the internal port below. The browser cannot influence that.
+    */
+    'archive_url' => rtrim((string) env('ARK_ARCHIVE_URL', ''), '/'),
+    'archive_internal_port' => (int) env('ARK_ARCHIVE_INTERNAL_PORT', 8082),
+
+    /*
     | Folder for knowledge archives (*.zim). ARK writes downloads here, Kiwix reads them.
     */
     'zim_path' => rtrim((string) env('ARK_ZIM_DIR', storage_path('app/zim')), '/'),
