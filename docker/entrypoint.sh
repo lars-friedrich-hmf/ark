@@ -45,6 +45,10 @@ cd /var/www/html
 case "$role" in
     app)
         [ -f "$DB_DATABASE" ] || : > "$DB_DATABASE"
+        # An update that changes the database gets a copy of the old state first.
+        if [ -s "$DB_DATABASE" ]; then
+            php artisan ark:backup --before-update || echo "ARK: Die Sicherung vor der Aktualisierung ist fehlgeschlagen. Der Start geht weiter." >&2
+        fi
         # Migrations run here once, before worker and scheduler are started.
         php artisan migrate --force --no-interaction
         php artisan config:cache

@@ -11,6 +11,11 @@ return [
     'build_date' => (string) env('ARK_BUILD_DATE', ''),
 
     /*
+    | Published image the administration compares its own version with, on request only.
+    */
+    'update_image' => (string) env('ARK_UPDATE_IMAGE', 'ghcr.io/lars-friedrich-hmf/ark-app'),
+
+    /*
     | Host names ARK answers to. Empty means no restriction.
     | Requests for other hosts are rejected before they reach a route.
     */

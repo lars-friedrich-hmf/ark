@@ -35,9 +35,15 @@ jobs:
       - run: vendor/bin/pint --test
 
   compose:
-    name: Compose-Installation (amd64, Compose 2.20.1)
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    name: Compose-Installation (${{ matrix.arch }}, Compose 2.20.1)
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest, compose: x86_64 }
+          - { arch: arm64, runner: ubuntu-24.04-arm, compose: aarch64 }
     permissions:
       contents: read
       packages: write
@@ -45,15 +51,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Docker Compose 2.20.1 bereitstellen (Version der Referenzinstallation)
         run: |
-          curl -fsSL -o "$RUNNER_TEMP/docker-compose" https://github.com/docker/compose/releases/download/v2.20.1/docker-compose-linux-x86_64
+          curl -fsSL -o "$RUNNER_TEMP/docker-compose" "https://github.com/docker/compose/releases/download/v2.20.1/docker-compose-linux-${{ matrix.compose }}"
           chmod +x "$RUNNER_TEMP/docker-compose"
       - name: Installation starten und prüfen
         env:
           ARK_SOURCE: https://github.com/${{ github.repository }}
           ARK_VERSION: ${{ github.sha }}
         run: ARK_BUILD_DATE="$(date -u +%Y-%m-%d)" COMPOSE="$RUNNER_TEMP/docker-compose" SMOKE_BLOCK_WAN=1 docker/smoke-test.sh
-      # Published are exactly the images that just passed the installation test.
-      - name: Getestete Images veröffentlichen (nur Hauptzweig)
+      # Pushed are exactly the images that just passed the installation test, one tag per architecture.
+      - name: Getestete Images ablegen (nur Hauptzweig)
         if: github.ref == 'refs/heads/main'
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -61,13 +67,79 @@ jobs:
           echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           owner="${GITHUB_REPOSITORY_OWNER,,}"
           for name in app web kiwix; do
-            for tag in latest "sha-${GITHUB_SHA::7}"; do
-              docker tag "ark-${name}:local" "ghcr.io/${owner}/ark-${name}:${tag}"
-              # The very first push of a new package is refused once while the registry creates it.
-              for attempt in 1 2 3; do
-                docker push "ghcr.io/${owner}/ark-${name}:${tag}" && break
-                [ "$attempt" -lt 3 ] || exit 1
-                sleep 15
-              done
+            target="ghcr.io/${owner}/ark-${name}:sha-${GITHUB_SHA::7}-${{ matrix.arch }}"
+            docker tag "ark-${name}:local" "${target}"
+            # The very first push of a new package is refused once while the registry creates it.
+            for attempt in 1 2 3; do
+              docker push "${target}" && break
+              [ "$attempt" -lt 3 ] || exit 1
+              sleep 15
             done
           done
+
+  publish:
+    name: Images für amd64 und arm64 veröffentlichen
+    needs: [tests, compose]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Beide Architekturen unter einer Marke zusammenführen
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          for name in app web kiwix; do
+            image="ghcr.io/${owner}/ark-${name}"
+            version="sha-${GITHUB_SHA::7}"
+            docker buildx imagetools create -t "${image}:latest" -t "${image}:${version}" "${image}:${version}-amd64" "${image}:${version}-arm64"
+            docker buildx imagetools inspect "${image}:latest"
+          done
+
+  install:
+    name: Installation mit veröffentlichten Images (Weg A der README)
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nur die zwei Dateien aus deploy verwenden und starten
+        run: |
+          mkdir -p "$RUNNER_TEMP/ark" && cd "$RUNNER_TEMP/ark"
+          cp "$GITHUB_WORKSPACE/deploy/compose.yaml" compose.yaml
+          cp "$GITHUB_WORKSPACE/deploy/.env.example" .env
+          mkdir -p runtime/database runtime/storage runtime/logs runtime/zim
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          {
+            echo "PUID=$(id -u)"
+            echo "PGID=$(id -g)"
+            # The images of exactly this commit, so a later run cannot be mistaken for it.
+            for name in app web kiwix; do
+              echo "ARK_IMAGE_${name^^}=ghcr.io/${owner}/ark-${name}:sha-${GITHUB_SHA::7}"
+            done
+          } >> .env
+          docker logout ghcr.io || true
+          docker compose up -d
+      - name: Prüfen
+        working-directory: ${{ runner.temp }}/ark
+        run: |
+          for _ in $(seq 1 60); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8181/up || true)" = "200" ] && break
+            sleep 2
+          done
+          check() { got="$(curl -s -o /dev/null -w '%{http_code}' "$1" || true)"; echo "$1 → ${got}"; [ "${got}" = "$2" ]; }
+          check http://127.0.0.1:8181/up 200
+          check http://127.0.0.1:8181/ 200
+          check http://127.0.0.1:8181/admin/login 200
+          [ "$(docker compose exec -T app printenv ARK_VERSION | tr -d '[:space:]')" = "${GITHUB_SHA}" ]
+          [ "$(docker compose ps --status running --services | sort | tr '\n' ' ')" = "app kiwix nginx scheduler worker " ]
+          [ -s runtime/database/app.key ]
+          echo "Installation mit veröffentlichten Images läuft."
+      - name: Protokolle bei Fehler
+        if: failure()
+        working-directory: ${{ runner.temp }}/ark
+        run: docker compose ps -a; docker compose logs --tail 60

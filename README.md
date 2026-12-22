@@ -2,7 +2,7 @@
 
 ARK ist ein Wissensportal für zu Hause, das ohne Internet funktioniert. Es läuft auf einem eigenen Gerät im Heimnetz, zum Beispiel auf einem NAS (Netzwerkspeicher). Jedes Gerät im WLAN öffnet die bekannte Adresse im Browser, sucht nach einem Begriff und liest den Artikel. Ein Konto brauchen Leser nicht.
 
-> **Stand dieser Anleitung · Phase 2 von 4, teilweise.** ARK lässt sich mit Docker Compose aus dem Quellcode starten. Dieser Weg wird bei jeder Änderung automatisch auf einem Linux-Rechner geprüft. Auf einer Synology wurde ARK noch nicht installiert, und ein fertiges Release mit vorgebauten Images gibt es noch nicht. Jedes Kapitel sagt oben, was heute schon ausführbar ist. Schritte mit der Markierung **🚧 Noch nicht verfügbar** beschreiben den geplanten Ablauf und sind noch nicht getestet. Führe sie noch nicht aus.
+> **Stand dieser Anleitung · 22.12.2026.** ARK läuft mit Docker Compose und vorgebauten Images für `amd64` und `arm64`. Bau, Start, Suche, Wissensarchiv, Sicherung und Betrieb ohne Internet werden bei jeder Änderung automatisch auf Linux geprüft. Auf einer Synology DS220+ hat der Eigentümer ARK nach dieser Anleitung installiert. Jedes Kapitel sagt oben, was getestet ist und von wem. Schritte mit der Markierung **🚧** sind beschrieben, aber noch nicht an einem Gerät geprüft.
 
 ## Sprungnavigation
 
@@ -185,7 +185,7 @@ Drei Begriffe, die oft verwechselt werden:
 
 ## 5. Installationspaket
 
-**Status · Weg B (Bau aus dem Quellcode) ist für Docker-Hosts mit Linux ausführbar und automatisch getestet. Weg A (vorgebaute Images) wurde am 22.12.2026 vom Eigentümer auf der Referenzinstallation (DS220+) durchgeführt und als erfolgreich gemeldet. Die Images gibt es derzeit nur für `amd64` und nur für Konten mit Zugriff auf das private Repository.**
+**Status · Weg B (Bau aus dem Quellcode) ist für Docker-Hosts mit Linux ausführbar und automatisch getestet, auf `amd64` und `arm64`. Weg A (vorgebaute Images) wird nach jeder Veröffentlichung automatisch auf einem Linux-Host mit `amd64` geprüft (nur die zwei Dateien, Start, Erreichbarkeit) und wurde am 22.12.2026 vom Eigentümer auf der Referenzinstallation (DS220+) durchgeführt und als erfolgreich gemeldet. Die Images gibt es für `amd64` und `arm64`. Auf einem echten Gerät mit `arm64`, etwa einem Raspberry Pi, ist ARK 🚧 nicht getestet.**
 
 ### Weg A · Synology mit vorgebauten Images
 
@@ -289,11 +289,11 @@ Der Befehl selbst ist getestet, sein Aufruf innerhalb des Containers wurde bishe
 
 **Prüfen, bevor der Reverse Proxy steht.** Am NAS per SSH: `curl -s -o /dev/null -w "%{http_code}\n" -H "Host: ark.home.arpa" http://127.0.0.1:8181/` meldet `200`. Ohne die Angabe des Hostnamens antwortet ARK mit `400`, wenn `ARK_ALLOWED_HOSTS` gesetzt ist.
 
-**Aktualisieren.** Container Manager → Projekt → `ark` → Aktion → Stoppen, danach Aktion → Erstellen (lädt neuere Images) und wieder starten. Lege vorher eine Kopie von `runtime/database` an.
+**Aktualisieren.** Container Manager → Projekt → `ark` → Aktion → Stoppen, danach Aktion → Erstellen (lädt neuere Images) und wieder starten. Per SSH im Projektordner geht dasselbe mit `sudo docker compose pull` und `sudo docker compose up -d`; diesen Weg hat der Eigentümer am 22.12.2026 als gelungen gemeldet. Ändert eine neue Version die Datenbank, legt ARK beim Start vorher von selbst eine Sicherung an (Kapitel 11).
 
 ## 7. AdGuard Home einrichten
 
-**Status · DNS-Umschreibung auf der Referenzinstallation eingerichtet und vom Eigentümer als funktionierend gemeldet. Die Neuinstallation von AdGuard Home ist 🚧 noch nicht beschrieben (Phase 2).**
+**Status · DNS-Umschreibung auf der Referenzinstallation eingerichtet und vom Eigentümer als funktionierend gemeldet. Die Neuinstallation von AdGuard Home (Fall B) ist beschrieben, aber 🚧 nicht getestet, weil auf der Referenzinstallation bereits ein AdGuard Home lief.**
 
 Damit `ark.home.arpa` zum NAS führt, muss der DNS-Dienst im Heimnetz den Namen kennen. DNS ist das „Telefonbuch“, das Namen in IP-Adressen übersetzt.
 
@@ -304,11 +304,30 @@ Damit `ark.home.arpa` zum NAS führt, muss der DNS-Dienst im Heimnetz den Namen 
 3. Antwort: die LAN-IP des NAS, im Beispiel `192.168.1.50`.
 4. Speichern. Erfolgssignal: Der Eintrag steht in der Liste.
 
-**Fall B · Noch kein AdGuard Home.** 🚧 Dieser Abschnitt folgt in Phase 2 mit Installation, Datenordnern, Portkonflikten mit DSM, Einrichtungsassistent und Funktionstest.
+**Fall B · Noch kein AdGuard Home.** 🚧 Diese Schritte sind nicht getestet. Prüfe zuerst Fall C: Kann dein Router einen lokalen Namen auf eine IP-Adresse legen, brauchst du AdGuard Home nicht.
+
+1. **Ports prüfen.** AdGuard Home braucht Port 53 für DNS. Ist in DSM das Paket „DNS Server“ installiert, ist der Port belegt: Entscheide dich für eines von beiden. Die Ports 80 und 443 gehören DSM, die Oberfläche von AdGuard bekommt deshalb einen eigenen Port, hier 3000.
+2. **Ordner anlegen.** Mit File Station `/volume1/docker/adguard/work` und `/volume1/docker/adguard/conf`. Dort liegen später Einstellungen und Protokolle.
+3. **Container erstellen.** Container Manager → Registrierung → `adguard/adguardhome` suchen und herunterladen. Dann Container → Erstellen: Netzwerk „host“ (damit AdGuard die echten Adressen der Geräte sieht), die beiden Ordner nach `/opt/adguardhome/work` und `/opt/adguardhome/conf` einbinden, automatischen Neustart einschalten.
+4. **Einrichtungsassistent.** Im Browser `http://<NAS-IP>:3000` öffnen. Oberfläche auf Port 3000 lassen, DNS auf Port 53, Benutzername und ein starkes Passwort vergeben.
+5. **Funktion prüfen, bevor du etwas umstellst.** Am Computer: `nslookup example.org <NAS-IP>` liefert eine Adresse. Erst dann weiter.
+6. **DNS-Umschreibung anlegen** wie in Fall A.
+7. **Ein einzelnes Gerät umstellen.** Trage an einem Computer von Hand die NAS-IP als DNS-Server ein und öffne `http://ark.home.arpa`. Funktioniert das und laufen andere Seiten weiter, stelle im Router unter DHCP den DNS-Server auf die NAS-IP. Geräte übernehmen das nach dem nächsten Verbinden mit dem WLAN.
+
+Fällt das NAS aus, hat mit dieser Einstellung kein Gerät im Heimnetz mehr Namensauflösung. Der Rückweg steht unter „Vorher notieren“.
 
 **Fall C · Anderer lokaler DNS-Dienst.** Viele Router und DNS-Dienste können einen lokalen Namen auf eine IP-Adresse legen. Trage dort `ark.home.arpa` → NAS-IP ein. AdGuard ist keine Voraussetzung.
 
-**Vorher notieren.** Schreibe die bisherigen DNS-Einstellungen deines Routers auf, bevor du etwas änderst. Fällt der DNS-Dienst aus, trägst du die alten Werte wieder ein und das Heimnetz funktioniert wie zuvor. Teste Änderungen zuerst an einem einzelnen Gerät. Der vollständige Abschnitt zu DHCP, IPv6 und Geräten mit eigenem DNS folgt in Phase 2.
+**Vorher notieren.** Schreibe die bisherigen DNS-Einstellungen deines Routers auf, bevor du etwas änderst. Fällt der DNS-Dienst aus, trägst du die alten Werte wieder ein und das Heimnetz funktioniert wie zuvor. Teste Änderungen zuerst an einem einzelnen Gerät.
+
+**Wenn der Name nicht ankommt.** 🚧 Diese Hinweise sind nicht an einem Gerät durchgespielt.
+
+- **Gerät fragt einen anderen DNS-Dienst.** Browser mit „sicherem DNS“ (DNS über HTTPS), ein eingeschaltetes VPN oder „Privat-Relay“ umgehen den lokalen DNS-Dienst. Für den Test ausschalten.
+- **IPv6.** Verteilt der Router zusätzlich einen DNS-Server über IPv6, fragen manche Geräte dort zuerst. Trage im Router auch dafür das NAS ein oder schalte die Verteilung des IPv6-DNS ab.
+- **Alte Antwort gemerkt.** Gerät kurz vom WLAN trennen und neu verbinden.
+- **Prüfen.** `nslookup ark.home.arpa` nennt die NAS-IP und als antwortenden Server deinen DNS-Dienst. Steht dort ein anderer Server, liegt es an den DNS-Einstellungen des Geräts oder Routers.
+
+**Rückweg.** Im Router wieder die notierten DNS-Werte eintragen, Geräte neu verbinden. ARK bleibt dabei unverändert und ist am NAS weiter unter `http://127.0.0.1:8181` erreichbar.
 
 ## 8. DSM Reverse Proxy
 
@@ -406,7 +425,7 @@ Suche und Lesen am Handy im WLAN hat der Eigentümer am 22.12.2026 auf der Refer
 | Suche findet einen vorhandenen Artikel nicht | Artikel nicht freigegeben oder anderes Wort | Kürzeren Begriff suchen | Freigabe prüfen |
 | Dienst `app` startet immer wieder neu | Fehlende Schreibrechte oder falsche Benutzernummer | `docker compose logs app` zeigt „ARK: Keine Schreibrechte auf …“ | `PUID` und `PGID` in `.env` prüfen, Ordner `runtime` dem Benutzer zuweisen |
 | 🚧 Container startet nicht auf dem NAS | Falsches Volume oder falsche Architektur | folgt mit dem NAS-Test | folgt mit dem NAS-Test |
-| 🚧 Port belegt | Anderer Dienst nutzt den Port | folgt in Phase 2 | folgt in Phase 2 |
+| Projekt startet nicht, Meldung „port is already allocated“ (🚧 nicht nachgestellt) | Anderer Dienst nutzt den Port aus `ARK_HTTP_PORT` | Am NAS per SSH: `sudo netstat -tlnp \| grep 8181` | In `.env` einen freien Port eintragen, Projekt neu erstellen und die Reverse-Proxy-Regel anpassen |
 | Download zeigt „Fehlgeschlagen“ | Verbindung unterbrochen, zu wenig Speicherplatz oder falsche Prüfsumme | Der Grund steht in der Liste unter dem Zustand | Bei Verbindungsabbruch „Erneut versuchen“. Bei Platzmangel Platz schaffen, dann erneut versuchen |
 | Download bleibt bei „Wartet“ | Der Dienst `worker` läuft nicht | `docker compose ps` | Projekt starten. Auf dem Entwicklungsrechner `php artisan queue:work` starten |
 | Download zeigt „Unterbrochen“ | ARK wurde während des Downloads neu gestartet | Liste in der Verwaltung | „Erneut versuchen“ setzt an der gleichen Stelle fort |
@@ -417,7 +436,7 @@ Namensauflösung mit Terminal prüfen: `nslookup ark.home.arpa` funktioniert unt
 
 ## 11. Betrieb
 
-**Status · Erhalt der Daten bei Neustart und Neuaufbau ist automatisch getestet. Sicherung und Wiederherstellung der Datenbank sind automatisch und auf dem Entwicklungsrechner getestet, 🚧 im Container und auf dem NAS noch nicht. Rückkehr zur vorherigen Version und Deinstallation sind 🚧 noch nicht getestet (Phase 4).**
+**Status · Erhalt der Daten bei Neustart und Neuaufbau, Sicherung und Wiederherstellung der Datenbank sind automatisch im Container getestet. Aktualisieren hat der Eigentümer auf der Referenzinstallation als gelungen gemeldet. Die nächtliche Sicherung auf dem NAS, die geplante Aufgabe, die Rückkehr zur vorherigen Version und die Deinstallation sind 🚧 nicht getestet.**
 
 Was wo liegt:
 
@@ -433,10 +452,16 @@ Was wo liegt:
 - **Neustart und Neuaufbau** · `docker compose down` und `docker compose up -d` löschen keine Daten. Getestet: Artikel, Freigaben und Schlüssel bleiben erhalten.
 - **Aktualisieren (Weg A)** · Neuere Images laden und neu starten: `docker compose pull`, dann `docker compose up -d`. Im Container Manager siehe Kapitel 6. Auf der Referenzinstallation hat der Eigentümer das am 22.12.2026 per SSH durchgeführt und als gelungen gemeldet.
 - **Meldungen des Workers** · Im Protokoll von `worker` steht stündlich, dass der Worker wegen erreichter Höchstlaufzeit beendet wurde. Das ist Absicht: Der Prozess wird ersetzt, der Container läuft weiter.
-- **Welche Version läuft** · Die Verwaltung nennt am Fuß jeder Seite den Stand des laufenden Images, zum Beispiel „ARK · Version 1dde06e vom 22.12.2026“. Die Angabe entsteht beim automatischen Bau. Bei selbst gebauten Images (Weg B) steht dort „Entwicklungsstand ohne Versionsangabe“, solange du `ARK_VERSION` beim Bau nicht setzt. ARK fragt dafür nichts im Internet ab und meldet deshalb auch keine neuere Version.
+- **Welche Version läuft** · Die Verwaltung nennt am Fuß jeder Seite den Stand des laufenden Images, zum Beispiel „ARK · Version 1dde06e vom 22.12.2026“. Die Angabe entsteht beim automatischen Bau. Bei selbst gebauten Images (Weg B) steht dort „Entwicklungsstand ohne Versionsangabe“, solange du `ARK_VERSION` beim Bau nicht setzt. Dafür fragt ARK nichts im Internet ab.
+- **Neue Version suchen** · Verwaltung → Dashboard → „Nach neuer Version suchen“. Erst nach deiner Bestätigung fragt ARK bei der Registry von GitHub, welche Version zuletzt veröffentlicht wurde. Es wird nichts geladen und nichts verändert. Gibt es eine neuere, steht der Hinweis danach am Fuß der Verwaltung, bis du aktualisiert hast. Von selbst sucht ARK nie.
+- **Warum es keinen Knopf „Aktualisieren“ gibt** · Ein Container kann sich nicht selbst ersetzen. Dafür müsste ARK Docker auf dem Gerät steuern dürfen, und das käme vollen Rechten über alle anderen Container gleich.
+- **Automatisch aktualisieren (Synology)** · 🚧 Nicht getestet. DSM → Systemsteuerung → Aufgabenplaner → Erstellen → Geplante Aufgabe → Benutzerdefiniertes Skript. Benutzer `root`, Zeitplan zum Beispiel wöchentlich nachts, Skript: `cd /volume1/docker/ark && docker compose pull && docker compose up -d`. ARK ist dabei für etwa eine Minute nicht erreichbar. Wer lieber selbst entscheidet, wann sich etwas ändert, lässt die Aufgabe weg.
 - **Aktualisieren (Weg B)** · Neuen Quellcode holen, dann `docker compose -f compose.yaml -f compose.build.yaml up -d --build`. Die Datenbank wird beim Start automatisch angepasst. Lege vorher eine Kopie von `runtime/database` an. 🚧 Der Wechsel zwischen zwei Versionen wurde noch nicht getestet, weil es erst eine gibt.
 - **Sicherung** · ARK schreibt jede Nacht um 03:40 Uhr eine vollständige Kopie der Datenbank und des Schlüssels nach `runtime/database/backups/ark-JJJJMMTT-HHMMSS` und behält die letzten sieben. Das geht im laufenden Betrieb. Sofort statt nachts: `docker compose exec app php artisan ark:backup`. Diese Kopien liegen auf demselben Datenträger wie das Original. Nimm den Ordner `runtime/database/backups` deshalb in deine eigene Sicherung auf ein anderes Gerät auf (auf Synology zum Beispiel mit Hyper Backup). Kopiere nie die laufende `database.sqlite` selbst, sie kann mitten in einer Änderung stecken. Die Dateien enthalten Konten und den Schlüssel, gib sie nicht weiter.
 - **Wiederherstellen** · 1. ARK anhalten (`docker compose down` oder Projekt im Container Manager stoppen). 2. In `runtime/database` die Dateien `database.sqlite-wal` und `database.sqlite-shm` löschen, falls vorhanden. 3. `database.sqlite` aus dem gewünschten Sicherungsordner nach `runtime/database/database.sqlite` kopieren. Nach einem Verlust des ganzen Ordners auch `app.key` zurückkopieren. 4. ARK starten. Erfolgssignal: Anmeldung und Artikel sind auf dem Stand der Sicherung. Alles, was danach geändert wurde, ist weg. Wissensarchive sind nicht Teil der Sicherung; fehlen sie, lade sie neu.
+- **Sicherung vor einer Aktualisierung** · Bringt eine neue Version eine Änderung an der Datenbank mit, schreibt ARK beim Start zuerst eine Sicherung des alten Stands in denselben Ordner. Schlägt sie fehl, startet ARK trotzdem und meldet das im Protokoll von `app`.
+- **Zurück zur vorherigen Version** · 🚧 Nicht getestet. 1. Vor dem Aktualisieren die laufende Version am Fuß der Verwaltung notieren, zum Beispiel `329dc80`. 2. ARK anhalten. 3. In `.env` die drei Zeilen `ARK_IMAGE_APP`, `ARK_IMAGE_WEB` und `ARK_IMAGE_KIWIX` aktivieren und auf die alte Marke setzen, zum Beispiel `ARK_IMAGE_APP=ghcr.io/lars-friedrich-hmf/ark-app:sha-329dc80`. 4. Hat die neue Version die Datenbank geändert, die Sicherung von vor der Aktualisierung zurückkopieren (siehe „Wiederherstellen“). 5. ARK starten.
+- **Deinstallieren** · 1. Projekt im Container Manager stoppen und löschen, oder `docker compose down`. Getestet: Dabei bleiben alle Daten im Laufzeitordner erhalten, ein erneutes Erstellen bringt ARK mit allen Inhalten zurück. 2. Erst wenn du die Daten wirklich nicht mehr brauchst: den Laufzeitordner und den Ordner mit den Wissensarchiven löschen. Das lässt sich nicht rückgängig machen. 3. Reverse-Proxy-Regel aus Kapitel 8 und DNS-Umschreibung aus Kapitel 7 entfernen. 4. Nicht mehr benötigte Images im Container Manager unter „Image“ löschen. Die Schritte 2 bis 4 sind 🚧 nicht getestet.
 - **Wissensarchive** lassen sich neu herunterladen und müssen nicht zwingend gesichert werden.
 - **DNS zuerst zurückstellen.** Wenn du den DNS-Dienst abschalten willst, trage vorher im Router wieder die alten DNS-Werte ein. Sonst verliert das ganze Heimnetz die Namensauflösung.
 

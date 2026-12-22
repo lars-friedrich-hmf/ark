@@ -107,6 +107,26 @@ class BackupTest extends TestCase
         $this->assertSame(['ark-20261201-030000'], $this->backups());
     }
 
+    public function test_before_an_update_a_backup_is_only_made_when_the_database_will_change(): void
+    {
+        $this->artisan('ark:backup', ['--before-update' => true])->assertSuccessful();
+        $this->assertDirectoryDoesNotExist($this->directory.'/backups');
+
+        // An update brings a migration that has not run here yet.
+        DB::table('migrations')->where('migration', 'like', '%add_auto_update_to_sources_table')->delete();
+
+        $this->artisan('ark:backup', ['--before-update' => true])->expectsOutputToContain('Sicherung geschrieben')->assertSuccessful();
+        $this->assertCount(1, $this->backups());
+    }
+
+    public function test_a_fresh_installation_is_not_backed_up_before_its_first_start(): void
+    {
+        DB::statement('DROP TABLE migrations');
+
+        $this->artisan('ark:backup', ['--before-update' => true])->assertSuccessful();
+        $this->assertDirectoryDoesNotExist($this->directory.'/backups');
+    }
+
     public function test_the_backup_is_scheduled_daily(): void
     {
         $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains($event->command, 'ark:backup'));

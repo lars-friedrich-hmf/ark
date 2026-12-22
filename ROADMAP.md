@@ -267,7 +267,31 @@ Geprüft:
 - Die Images `ark-app`, `ark-web` und `ark-kiwix` lassen sich ohne Anmeldung abfragen (Marken und Manifest von `latest` anonym abgerufen).
 - Beobachtung: Der erste Push eines neuen Pakets wird von der Registry einmal mit „denied“ abgelehnt, der nächste Versuch gelingt. Das hat zwei Läufe scheitern lassen. Der Veröffentlichungsschritt versucht es jetzt bis zu dreimal.
 
-Nicht geprüft: Laden der öffentlichen Images auf dem NAS ohne Anmeldung, `arm64`.
+Vom Eigentümer am 22.12.2026 gemeldet: Laden der öffentlichen Images auf dem NAS ohne Anmeldung „hat geklappt“, das Zugriffstoken ist gelöscht.
+
+Nicht geprüft: `arm64`.
+
+### Restarbeiten der Phasen 2 bis 4 · 22.12.2026
+
+Umgesetzt:
+
+- Verwaltung → Dashboard → „Nach neuer Version suchen“: fragt nach Bestätigung die Registry, welche Version das veröffentlichte Image hat. Von selbst fragt ARK nie. Ein Fund steht danach am Fuß der Verwaltung.
+- Sicherung vor einer Aktualisierung: Stehen beim Start Änderungen an der Datenbank an, schreibt ARK zuerst eine Sicherung.
+- CI: Installationstest zusätzlich auf `arm64`, Images für beide Architekturen unter einer Marke, danach eine Installation nur aus `compose.yaml` und `.env.example` mit den gerade veröffentlichten Images (Weg A der README).
+- README: Neuinstallation von AdGuard Home, DNS-Fehlerhilfe und Rückweg, geplante Aufgabe zum Aktualisieren, Rückkehr zur vorherigen Version, Deinstallation.
+
+Geprüft:
+
+- `php artisan test`: 89 Tests, davon 8 neu (Versionsabfrage mit nachgestellter Registry, Sicherung nur bei anstehender Datenbankänderung, keine Abfrage beim bloßen Öffnen der Verwaltung).
+- Versionsabfrage echt gegen `ghcr.io` vom Mac: Antwort `329dc80` vom 22.12.2026.
+- Verwaltung im Headless-Browser mit einem Testkonto, 1440 px hell und 375 px dunkel: Dashboard mit Knopf und Meldung „Zuletzt veröffentlicht“, Fußzeile mit Versionsangabe, Formular der Quelle mit dem Schalter „Automatisch aktualisieren“, Quellenliste. Kein waagerechtes Überlaufen, keine Fehler in der Konsole, keine Anfrage an fremde Server beim Öffnen der Seiten.
+
+Nicht geprüft:
+
+- Die Meldung „Neuere Version verfügbar“ im Browser. Lokal läuft ARK ohne Versionsangabe, dort erscheint „Zuletzt veröffentlicht“. Der Fall ist automatisch getestet.
+- Alle mit 🚧 markierten Schritte der README: Neuinstallation von AdGuard Home, DNS-Fehlerhilfe, geplante Aufgabe in DSM, Rückkehr zur vorherigen Version, Löschen der Daten bei der Deinstallation.
+- ARK auf einem echten Gerät mit `arm64`.
+- Eine Installation in leerer Umgebung durch einen Menschen, der nur die README kennt.
 
 ## Phase 4 · Erste öffentliche Version
 

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\File;
 use PDO;
 use Throwable;
 
-#[Signature('ark:backup {--keep=7 : Anzahl der Sicherungen, die erhalten bleiben}')]
+#[Signature('ark:backup {--keep=7 : Anzahl der Sicherungen, die erhalten bleiben} {--before-update : Nur sichern, wenn eine Anpassung der Datenbank ansteht}')]
 #[Description('Sichert Datenbank und Anwendungsschlüssel in einen eigenen Ordner, auch im laufenden Betrieb.')]
 class BackupDatabase extends Command
 {
@@ -25,6 +25,10 @@ class BackupDatabase extends Command
             $this->error(__('ark.backup.unsupported'));
 
             return self::FAILURE;
+        }
+
+        if ($this->option('before-update') && ! $this->hasPendingMigrations()) {
+            return self::SUCCESS;
         }
 
         $root = config('ark.backup_path');
@@ -66,5 +70,19 @@ class BackupDatabase extends Command
         $this->info(__('ark.backup.done', ['path' => $target, 'removed' => $old->count()]));
 
         return self::SUCCESS;
+    }
+
+    /** A fresh installation has nothing worth keeping, and without pending changes the nightly copy is enough. */
+    private function hasPendingMigrations(): bool
+    {
+        $migrator = app('migrator');
+
+        if (! $migrator->repositoryExists()) {
+            return false;
+        }
+
+        $files = $migrator->getMigrationFiles(array_merge($migrator->paths(), [database_path('migrations')]));
+
+        return array_diff(array_keys($files), $migrator->getRepository()->getRan()) !== [];
     }
 }
