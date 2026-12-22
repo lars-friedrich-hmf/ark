@@ -63,6 +63,6 @@ jobs:
           for name in app web kiwix; do
             for tag in latest "sha-${GITHUB_SHA::7}"; do
               docker tag "ark-${name}:local" "ghcr.io/${owner}/ark-${name}:${tag}"
-              docker push --quiet "ghcr.io/${owner}/ark-${name}:${tag}"
+              docker push "ghcr.io/${owner}/ark-${name}:${tag}"
             done
           done
