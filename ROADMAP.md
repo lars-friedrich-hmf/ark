@@ -332,6 +332,7 @@ Geprüft:
 - Dokument an einem Artikel: Anzeige unter dem Artikel bei 1440 px hell und 375 px dunkel, Abruf der Datei. Im Artikelformular der Verwaltung im Headless-Browser: vorhandene Datei wird angezeigt, eine Test-PDF hochgeladen und gespeichert, danach unter dem Artikel sichtbar. Keine Konsolenfehler, kein Überlauf bei 1440 und 375 px.
 - CI zu `62367c4`: alle sechs Jobs erfolgreich, darunter der neue Schritt „Originalansicht“ im Compose-Test auf amd64 und arm64 (zweite Adresse hinter nginx, Abschottung auf beiden Adressen, nichts außer Archivinhalten erreichbar) und die Installation nach Weg A.
 - Fehler nach der ersten Fassung, auf dem Mac gefunden: Unter einem anderen Namen der Hauptadresse blieb der Rahmen leer, weil die zweite Adresse das Einbetten nur unter demselben Rechnernamen erlaubte. Behoben, die Einschränkung gilt nur noch auf der Adresse von ARK.
+- Vom Nutzer am NAS gemeldet, nicht von mir geprüft: Update eingespielt und erreichbar (Aufruf über `http://`), Sammel-Download läuft. Dabei aufgefallen: Geladene Archive erschienen erst nach dem letzten Download der Warteschlange unter „Quellen“, weil die Erkennung hinter allen wartenden Downloads eingereiht war. Behoben: Jeder Download erkennt zuerst, was seine Vorgänger hinterlassen haben (115 Tests). Auf dem NAS noch nicht bestätigt.
 
 Nicht geprüft:
 

@@ -397,7 +397,7 @@ So lädst du viele Archive auf einmal:
 
 Den Katalognamen eines Archivs findest du im Suchdialog unter „Downloads“ nicht direkt. Er ist der Dateiname ohne Variante und Datum: Aus `wikipedia_de_all_nopic_2026-10.zim` wird `wikipedia_de_all:nopic`. Geprüft ist der Befehl automatisch und im Probelauf gegen den echten Katalog, 🚧 nicht im Container.
 
-**Was ARK aus einem Archiv anzeigt.** Textseiten und Bilder. Skripte entfernt ARK, andere Dateien wie PDF, Video oder Ton liefert es nicht aus. Archive, die aus PDF-Sammlungen, Karten oder interaktiven Simulationen bestehen, lassen sich deshalb laden, aber in ARK noch nicht nutzen. Geprüft ist die Leseansicht bisher nur mit einem Archiv der Wikipedia. Lade bei anderen Quellen zuerst ein kleines Archiv und sieh es dir an.
+**Was ARK aus einem Archiv anzeigt.** In der Leseansicht Textseiten und Bilder, Skripte entfernt ARK dort. Archive aus PDF-Sammlungen, Simulationen oder mit eigener Bedienung brauchen die Originalansicht, siehe unten. Lade bei unbekannten Quellen zuerst ein kleines Archiv und sieh es dir an.
 
 So hält ARK ein Archiv von selbst aktuell (aus, solange du es nicht einschaltest):
 

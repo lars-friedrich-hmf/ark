@@ -10,6 +10,7 @@ use App\Kiwix\ArchiveDownloader;
 use App\Kiwix\CatalogUnavailable;
 use App\Kiwix\RemoteCatalog;
 use App\Models\ArchiveDownload;
+use App\Models\Source;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -101,6 +102,22 @@ class ArchiveDownloadTest extends TestCase
         $this->assertSame(strlen(self::CONTENT), $download->size_bytes);
     }
 
+    public function test_each_download_first_registers_the_archives_its_predecessors_left(): void
+    {
+        Http::fake(fn (Request $request) => match (strtok($request->url(), '?')) {
+            'http://kiwix.test/catalog/v2/entries' => Http::response(file_get_contents(base_path('tests/Fixtures/kiwix/catalog.xml'))),
+            self::URL.'.sha256' => Http::response(hash('sha256', self::CONTENT).'  '.self::FILE."\n"),
+            self::URL => Http::response(self::CONTENT),
+            default => Http::response('', 404),
+        });
+
+        $this->assertSame(0, Source::where('type', Source::TYPE_ZIM)->count());
+
+        $this->work($this->download());
+
+        $this->assertGreaterThan(0, Source::where('type', Source::TYPE_ZIM)->count());
+    }
+
     public function test_a_wrong_checksum_discards_the_file(): void
     {
         $this->fakeServer(fn () => Http::response(self::CONTENT), hash: hash('sha256', 'etwas anderes'));
@@ -168,7 +185,7 @@ class ArchiveDownloadTest extends TestCase
 
         $this->assertSame(ArchiveDownload::FAILED, $download->status);
         $this->assertSame('disk_full', $download->error);
-        Http::assertNothingSent();
+        Http::assertNotSent(fn (Request $request) => str_starts_with($request->url(), self::URL));
     }
 
     public function test_a_running_download_can_be_cancelled(): void
