@@ -4,10 +4,12 @@ namespace App\Filament\Resources\Sources\Tables;
 
 use App\Models\Source;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
 
 class SourcesTable
 {
@@ -56,6 +58,20 @@ class SourcesTable
                     ->visible(fn (Source $record): bool => $record->is_published)
                     ->action(fn (Source $record) => $record->update(['is_published' => false])),
                 EditAction::make(),
+            ])
+            ->toolbarActions([
+                BulkAction::make('publishSelected')
+                    ->label(__('ark.admin.publish_selected'))
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->deselectRecordsAfterCompletion()
+                    ->action(fn (Collection $records) => $records->each->update(['is_published' => true])),
+                BulkAction::make('unpublishSelected')
+                    ->label(__('ark.admin.unpublish_selected'))
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->deselectRecordsAfterCompletion()
+                    ->action(fn (Collection $records) => $records->each->update(['is_published' => false])),
             ]);
     }
 }

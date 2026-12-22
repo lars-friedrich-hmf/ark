@@ -284,6 +284,7 @@ Geprüft:
 
 - `php artisan test`: 89 Tests, davon 8 neu (Versionsabfrage mit nachgestellter Registry, Sicherung nur bei anstehender Datenbankänderung, keine Abfrage beim bloßen Öffnen der Verwaltung).
 - Versionsabfrage echt gegen `ghcr.io` vom Mac: Antwort `329dc80` vom 22.12.2026.
+- GitHub Actions, Lauf zu Commit `c1f3337`: Tests, Installationstest auf `amd64` und auf `arm64` bestanden, Images beider Architekturen unter `latest` und `sha-c1f3337` zusammengeführt (anonym abgefragt: `amd64` und `arm64` vorhanden), danach Installation nur aus `compose.yaml` und `.env.example` mit diesen Images: alle fünf Dienste laufen, Startseite und Anmeldeseite antworten, das Image nennt seine Version.
 - Verwaltung im Headless-Browser mit einem Testkonto, 1440 px hell und 375 px dunkel: Dashboard mit Knopf und Meldung „Zuletzt veröffentlicht“, Fußzeile mit Versionsangabe, Formular der Quelle mit dem Schalter „Automatisch aktualisieren“, Quellenliste. Kein waagerechtes Überlaufen, keine Fehler in der Konsole, keine Anfrage an fremde Server beim Öffnen der Seiten.
 
 Nicht geprüft:
@@ -292,6 +293,21 @@ Nicht geprüft:
 - Alle mit 🚧 markierten Schritte der README: Neuinstallation von AdGuard Home, DNS-Fehlerhilfe, geplante Aufgabe in DSM, Rückkehr zur vorherigen Version, Löschen der Daten bei der Deinstallation.
 - ARK auf einem echten Gerät mit `arm64`.
 - Eine Installation in leerer Umgebung durch einen Menschen, der nur die README kennt.
+
+### Viele Archive auf einmal · 22.12.2026
+
+Umgesetzt: Befehl `ark:download-archives` (Namen als Argumente oder Datei, Variante mit Doppelpunkt, `--dry-run`, Rückfrage, kleinste zuerst) und Sammelaktionen „Ausgewählte freigeben“ und „Ausgewählte zurückziehen“ in der Quellenliste.
+
+Geprüft:
+
+- `php artisan test`: 96 Tests, davon 7 neu (Liste mit Kommentaren, Probelauf, Rückfrage, unbekannte Namen und Varianten, bereits vorhandene oder ladende Archive, kein Internet, Sammelfreigabe).
+- Probelauf auf dem Mac gegen den echten Katalog mit einer Liste von 75 Archiven: alle gefunden, Summe 429,5 GB. Nichts geladen.
+
+Nicht geprüft:
+
+- Das tatsächliche Einreihen und Abarbeiten vieler Downloads nacheinander, der Befehl im Container.
+- Die Leseansicht mit Archiven, die nicht von Wikipedia stammen (Stack Exchange, DevDocs, iFixit und andere). ARK liefert nur Textseiten und Bilder aus. PDF-Sammlungen, Karten und Simulationen sind damit nicht nutzbar.
+- Die Sammelaktionen im Browser.
 
 ## Phase 4 · Erste öffentliche Version
 

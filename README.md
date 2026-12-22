@@ -377,6 +377,25 @@ Was dabei gilt:
 - Bricht die Verbindung ab, bleibt der geladene Teil erhalten. „Erneut versuchen“ setzt dort fort.
 - Eine neue Fassung eines Archivs wird als eigene Datei geladen. Die bisherige bleibt lesbar, bis du sie selbst löschst oder die automatische Aktualisierung sie ablöst.
 
+So lädst du viele Archive auf einmal:
+
+1. Schreibe eine Textdatei mit einem Katalognamen je Zeile, zum Beispiel `liste.txt`. Gibt es ein Archiv in mehreren Varianten, hänge die gewünschte mit Doppelpunkt an. Zeilen mit `#` sind Kommentare.
+
+   ```text
+   wikipedia_de_all:nopic
+   klexikon_de_all:maxi
+   devdocs_en_php
+   ```
+
+2. Lege die Datei in den Ordner mit den Wissensarchiven (`ARK_ZIM_PATH`). Im Container heißt er `/data/zim`.
+3. Erst ansehen, was geladen würde: `docker compose exec app php artisan ark:download-archives --file=/data/zim/liste.txt --dry-run`. Die Ausgabe nennt jede Datei mit Größe, die Summe und den freien Platz. Unbekannte Namen und fehlende Varianten werden mit den möglichen Varianten genannt.
+4. Einreihen: derselbe Befehl ohne `--dry-run`. Nach der Rückfrage laufen die Downloads nacheinander im Hintergrund, die kleinsten zuerst. Fortschritt, Abbrechen und erneutes Versuchen wie gewohnt unter „Downloads“.
+5. Freigeben: unter „Quellen“ mehrere Archive ankreuzen und „Ausgewählte freigeben“ wählen.
+
+Den Katalognamen eines Archivs findest du im Suchdialog unter „Downloads“ nicht direkt. Er ist der Dateiname ohne Variante und Datum: Aus `wikipedia_de_all_nopic_2026-10.zim` wird `wikipedia_de_all:nopic`. Geprüft ist der Befehl automatisch und im Probelauf gegen den echten Katalog, 🚧 nicht im Container.
+
+**Was ARK aus einem Archiv anzeigt.** Textseiten und Bilder. Skripte entfernt ARK, andere Dateien wie PDF, Video oder Ton liefert es nicht aus. Archive, die aus PDF-Sammlungen, Karten oder interaktiven Simulationen bestehen, lassen sich deshalb laden, aber in ARK noch nicht nutzen. Geprüft ist die Leseansicht bisher nur mit einem Archiv der Wikipedia. Lade bei anderen Quellen zuerst ein kleines Archiv und sieh es dir an.
+
 So hält ARK ein Archiv von selbst aktuell (aus, solange du es nicht einschaltest):
 
 1. Verwaltung → „Quellen“ → beim Archiv „Bearbeiten“ → „Automatisch aktualisieren“ einschalten und speichern.
