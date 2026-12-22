@@ -36,7 +36,7 @@
             {{-- No source at all is a different situation from a search without hits. --}}
             <x-empty-state />
         @elseif ($groups === null)
-            <p class="mt-8 text-muted">{{ __('ark.search.prompt') }}</p>
+            <p class="mt-10 text-center text-lg text-muted">{{ __('ark.search.prompt') }}</p>
         @else
             {{-- A source that does not answer is named. The others are still searched. --}}
             @foreach ($unavailable as $missing)
@@ -46,7 +46,7 @@
             @endforeach
 
             @if ($total === 0 && $unavailable->count() < $groups->count())
-                <div class="card mt-8 px-5 py-6" role="status">
+                <div class="card mt-8 px-6 py-8 text-center" role="status">
                     @if ($sourceId || $language)
                         <p>{{ __('ark.search.no_results_filtered') }}</p>
                         <p class="mt-2"><a href="{{ route('search', ['q' => $query]) }}">{{ __('ark.search.reset_filters') }}</a></p>
@@ -68,11 +68,11 @@
                 </p>
                 @foreach ($groups->where('total', '>', 0) as $group)
                     <section class="mt-9" aria-labelledby="treffer-{{ $group->source->id }}">
-                        <h2 id="treffer-{{ $group->source->id }}" class="display text-2xl">{{ $group->source->title }}</h2>
+                        <div class="flex items-center gap-3"><x-monogram small :text="$group->source->title" /><h2 id="treffer-{{ $group->source->id }}" class="title text-xl">{{ $group->source->title }}</h2><span class="badge">{{ number_format($group->total, 0, ',', '.') }}</span></div>
                         <x-result-list :items="$group->items" />
                         @if ($group->total > count($group->items))
                             <p class="mt-3">
-                                <a class="inline-flex min-h-11 items-center font-semibold" href="{{ route('search', array_filter(['q' => $query, 'quelle' => $group->source->id, 'sprache' => $language])) }}">
+                                <a class="inline-flex min-h-11 items-center font-semibold no-underline" href="{{ route('search', array_filter(['q' => $query, 'quelle' => $group->source->id, 'sprache' => $language])) }}">
                                     {{ __('ark.search.all_in_source', ['count' => $group->total, 'source' => $group->source->title]) }} →
                                 </a>
                             </p>

@@ -10,35 +10,42 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
+@php($themeLabels = "{ auto: '".__('ark.theme.auto')."', light: '".__('ark.theme.light')."', dark: '".__('ark.theme.dark')."' }")
 <body class="{{ ($frame ?? false) ? 'h-dvh' : 'min-h-screen' }} flex flex-col bg-bg text-ink font-sans antialiased">
-    <a href="#inhalt" class="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-10 button">{{ __('ark.skip_to_content') }}</a>
+    <a href="#inhalt" class="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 button">{{ __('ark.skip_to_content') }}</a>
 
-    <header>
-        <nav aria-label="{{ __('ark.nav.main') }}" class="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-8">
-            <a href="{{ route('home') }}" aria-label="{{ __('ark.nav.home') }}" class="nav-link -ml-3 gap-2.5">
-                <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
-                    <path d="M8 3h16a2 2 0 0 1 2 2v24l-10-6-10 6V5a2 2 0 0 1 2-2z" fill="var(--ark-accent)"/>
-                    <path d="M9.5 17l4.5-6 3 3.5 2.5-3 3 5.5" fill="none" stroke="var(--ark-bg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span class="display text-2xl tracking-wide">ARK</span>
+    <header class="site-header">
+        <nav aria-label="{{ __('ark.nav.main') }}" class="mx-auto flex w-full max-w-7xl items-center gap-2 px-4 py-2.5 sm:gap-4 sm:px-8">
+            <a href="{{ route('home') }}" aria-label="{{ __('ark.nav.home') }}" class="-ml-1 flex min-h-11 items-center gap-2.5 rounded-xl px-1 text-ink no-underline hover:text-ink">
+                <x-logo />
+                <span class="wordmark">ARK</span>
             </a>
-            <div class="flex items-center gap-1">
+
+            {{-- The start page and the search page carry their own large search. --}}
+            @unless (request()->routeIs('home', 'search'))
+                <form action="{{ route('search') }}" method="get" role="search" class="header-search ml-auto hidden w-full max-w-sm md:flex">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                    <label for="kopfsuche" class="sr-only">{{ __('ark.search.label') }}</label>
+                    <input id="kopfsuche" name="q" type="search" maxlength="200" autocomplete="off" enterkeyhint="search" placeholder="{{ __('ark.search.label') }}" data-search-focus>
+                    <kbd aria-hidden="true" title="{{ __('ark.search.shortcut') }}">/</kbd>
+                </form>
+            @endunless
+
+            <div class="flex items-center gap-0.5 {{ request()->routeIs('home', 'search') ? 'ml-auto' : 'max-md:ml-auto' }}">
                 @unless (request()->routeIs('home', 'search'))
-                    <a href="{{ route('search') }}" class="nav-link gap-2">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-                        <span class="max-sm:sr-only">{{ __('ark.search.submit') }}</span>
+                    <a href="{{ route('search') }}" class="nav-link md:hidden" aria-label="{{ __('ark.search.submit') }}">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
                     </a>
                 @endunless
                 <a href="{{ route('library') }}" class="nav-link" @if (request()->routeIs('library')) aria-current="page" @endif>{{ __('ark.nav.library') }}</a>
-                <button type="button" x-data="themeSwitch" x-cloak @click="cycle" class="nav-link cursor-pointer gap-2"
-                        :aria-label="'{{ __('ark.theme.label') }}: ' + { auto: '{{ __('ark.theme.auto') }}', light: '{{ __('ark.theme.light') }}', dark: '{{ __('ark.theme.dark') }}' }[choice]"
-                        :title="'{{ __('ark.theme.label') }}: ' + { auto: '{{ __('ark.theme.auto') }}', light: '{{ __('ark.theme.light') }}', dark: '{{ __('ark.theme.dark') }}' }[choice]">
+                <button type="button" x-data="themeSwitch" x-cloak @click="cycle" class="nav-link cursor-pointer px-0"
+                        :aria-label="'{{ __('ark.theme.label') }}: ' + {!! $themeLabels !!}[choice]"
+                        :title="'{{ __('ark.theme.label') }}: ' + {!! $themeLabels !!}[choice]">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                         <g x-show="choice === 'light'"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></g>
                         <path x-show="choice === 'dark'" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>
                         <g x-show="choice === 'auto'"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></g>
                     </svg>
-                    <span class="text-sm max-sm:sr-only" x-text="{ auto: '{{ __('ark.theme.auto') }}', light: '{{ __('ark.theme.light') }}', dark: '{{ __('ark.theme.dark') }}' }[choice]"></span>
                 </button>
             </div>
         </nav>
@@ -50,19 +57,20 @@
             {{ $slot }}
         </main>
     @else
-    <main id="inhalt" class="mx-auto w-full max-w-7xl flex-1 px-4 pb-16 pt-4 sm:px-8 sm:pt-8">
-        {{ $slot }}
-    </main>
+        <main id="inhalt" class="mx-auto w-full max-w-7xl flex-1 px-4 pb-20 pt-6 sm:px-8 sm:pt-10">
+            {{ $slot }}
+        </main>
 
-    <footer class="border-t border-line">
-        <div class="mx-auto flex w-full max-w-7xl flex-wrap gap-x-6 gap-y-1 px-4 py-6 text-sm text-muted sm:px-8">
-            <p>{{ trans_choice('ark.footer.sources', $footerSourceCount, ['count' => $footerSourceCount]) }}</p>
-            @if ($footerUpdatedAt)
-                <p>{{ __('ark.footer.updated', ['date' => $footerUpdatedAt->format('d.m.Y')]) }}</p>
-            @endif
-            <p>{{ __('ark.footer.offline') }}</p>
-        </div>
-    </footer>
+        <footer class="border-t border-line">
+            <div class="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-7 sm:px-8">
+                <span class="flex items-center gap-2 font-semibold"><x-logo width="20" height="20" /> ARK</span>
+                <p class="meta">{{ trans_choice('ark.footer.sources', $footerSourceCount, ['count' => $footerSourceCount]) }}</p>
+                @if ($footerUpdatedAt)
+                    <p class="meta">{{ __('ark.footer.updated', ['date' => $footerUpdatedAt->format('d.m.Y')]) }}</p>
+                @endif
+                <p class="meta sm:ml-auto">{{ __('ark.footer.offline') }}</p>
+            </div>
+        </footer>
     @endif
 </body>
 </html>

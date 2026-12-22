@@ -23,6 +23,9 @@ Die Programme von kiwix-tools werden unverändert aus dem Image `ghcr.io/kiwix/k
 | Bestandteil | Version | Lizenz |
 |---|---|---|
 | Alpine.js | 3.17.6 | MIT |
+| Schrift Geist (über `@fontsource-variable/geist`) | 5.3.1 | SIL Open Font License 1.1 |
+| Schrift Geist Mono (über `@fontsource-variable/geist-mono`) | 5.3.1 | SIL Open Font License 1.1 |
+| Schrift Source Serif 4 (über `@fontsource-variable/source-serif-4`) | 5.3.2 | SIL Open Font License 1.1 |
 | Tailwind CSS (nur das erzeugte Stylesheet) | 4.3.5 | MIT |
 
 Die Verwaltung liefert zusätzlich die Skripte und Stile von Filament und Livewire aus, siehe die folgende Liste. ARK lädt keine Schriften, Skripte oder Bilder von fremden Servern.

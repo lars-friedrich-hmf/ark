@@ -5,7 +5,7 @@
         @else
             <a class="button button-quiet" rel="prev" href="{{ $paginator->previousPageUrl() }}">← {{ __('ark.search.previous') }}</a>
         @endif
-        <span class="text-sm text-muted">{{ __('ark.search.page_of', ['current' => $paginator->currentPage(), 'last' => $paginator->lastPage()]) }}</span>
+        <span class="meta">{{ __('ark.search.page_of', ['current' => $paginator->currentPage(), 'last' => $paginator->lastPage()]) }}</span>
         @if ($paginator->hasMorePages())
             <a class="button button-quiet" rel="next" href="{{ $paginator->nextPageUrl() }}">{{ __('ark.search.next') }} →</a>
         @else

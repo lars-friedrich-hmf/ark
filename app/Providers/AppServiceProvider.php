@@ -20,8 +20,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Footer of the public layout: number of released sources and their latest change.
-        View::composer('components.layouts.app', function (ViewInstance $view): void {
+        // Number of released sources and their latest change, for the footer and the page headers.
+        View::composer(['components.layouts.app', 'home', 'library.index'], function (ViewInstance $view): void {
             $visible = Article::query()->visibleToReaders();
 
             $view->with([

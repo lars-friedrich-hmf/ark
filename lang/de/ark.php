@@ -17,6 +17,7 @@ return [
         'label' => 'Wissen durchsuchen',
         'placeholder' => 'z. B. Kartoffeln lagern',
         'submit' => 'Suchen',
+        'shortcut' => 'Taste / springt in die Suche',
         'title' => 'Suche',
         'title_for' => 'Suche nach „:query“',
         'filter_source' => 'Quelle',
@@ -37,7 +38,10 @@ return [
         'all_in_source' => 'Alle :count Treffer in „:source“ anzeigen',
     ],
     'home' => [
-        'tagline' => 'Nachschlagen, wenn es darauf ankommt. Auch ohne Internet.',
+        // The only text with markup: <em> carries the colour gradient.
+        'headline' => 'Wissen, das <em>bleibt.</em>',
+        'offline_ready' => 'ohne Internet verfügbar',
+        'tagline' => 'Nachschlagen, wenn es darauf ankommt. Alles liegt auf diesem Gerät im eigenen Netz.',
         'topics' => 'Themen',
         'featured' => 'Schnellzugriffe',
         'archives' => 'Wissensarchive',
@@ -62,6 +66,8 @@ return [
         'version' => 'Stand',
         'language' => 'Sprache',
         'toc' => 'Inhalt',
+        'open_document' => 'Öffnen',
+        'to_top' => 'Nach oben',
         'factsheet' => 'Auf einen Blick',
         'license' => 'Hinweis zur Quelle',
         'external_link' => 'externer Link, braucht Internet',
@@ -70,6 +76,7 @@ return [
     'archive' => [
         'original_frame' => 'Inhalt aus :title',
         'open_directly' => 'Ohne Rahmen öffnen',
+        'kind_original' => 'Originalansicht',
         'entry_missing' => 'Dieser Inhalt ist im Archiv nicht vorhanden oder nicht freigegeben.',
         'source' => 'Quelle',
         'unavailable' => ':source ist gerade nicht erreichbar.',

@@ -1,45 +1,80 @@
 # ARK · Gestaltung und Bedienung
 
-## Leitidee
+Stand 22.12.2026, Zweig `redesign`. Dieses Konzept ersetzt das frühere „Feldhandbuch“ (warmes Papier, Waldgrün, Serifen des Systems) vollständig.
 
-Wie ein gut lesbares Feldhandbuch mit schneller Suche. Der Artikel bekommt den meisten Platz. Ein kleines, selbst gezeichnetes Lesezeichen mit einer abstrahierten Bergkante kann als Zeichen neben ARK stehen. Eine feine Höhenlinie eignet sich als dezentes Motiv auf der leeren Startseite. Keine Tarnmuster, Neonanzeigen oder dauernden Warnbanner.
+## Leitidee · „Leuchtfeuer“
 
-## Farben und Schrift
+ARK ist ein ruhiger, heller Katalog mit einem einzigen deutlichen Signal. Es soll sich anfühlen wie ein gut gemachtes Werkzeug von heute, nicht wie eine Behördenseite und nicht wie ein Notfallplakat. Drei Entscheidungen tragen das Konzept:
 
-Warmes Papier, Waldgrün und wenig Terrakotta. Überarbeitet am 22.12.2026 nach der ersten Sichtprüfung durch den Eigentümer, der den ersten Entwurf als kalt und lieblos empfand. Die verbindlichen Werte stehen in `resources/css/app.css`.
+1. **Ein Licht.** Hinter der Suche auf der Startseite liegt ein weicher Farbverlauf aus Indigo, Koralle und Bernstein. Derselbe Verlauf kehrt nur an drei Stellen wieder: im Zeichen, im betonten Wort der Überschrift und in der Fortschrittslinie beim Lesen. Sonst ist die Oberfläche neutral.
+2. **Jede Quelle hat ein Gesicht.** Aus dem Namen einer Quelle entstehen zwei Buchstaben und ein Farbton. Dieses Monogramm steht auf der Karte der Quelle, neben jedem Suchtreffer, über jedem Artikel und in der Leiste der Originalansicht. So erkennt man ohne Lesen, woher etwas stammt.
+3. **Drei Stimmen in der Schrift.** Bedienung und Überschriften in einer klaren Grotesk, langer Text in einer Serifenschrift, Zahlen und Angaben wie Stand, Anzahl und Art in einer Festbreitenschrift. Wer die Seite überfliegt, unterscheidet damit Inhalt, Bedienung und Katalogangabe.
+
+Das Zeichen ist ein Bogen mit einem Punkt darunter: ein Tor, ein Gewölbe, ein Ort, der etwas bewahrt.
+
+## Farben
+
+Die verbindlichen Werte stehen in `resources/css/app.css`.
 
 | Rolle | Hell | Dunkel |
 |---|---|---|
-| Hintergrund | #F8F5EE | #161A1A |
-| Fläche | #FFFFFF | #1E2424 |
-| Getönte Fläche | #EFEADF | #252C2B |
-| Text | #1E2622 | #EBE8E1 |
-| Sekundärtext | #5A645D | #A7AFA9 |
-| Akzent für Links, Schaltflächen und Fokus | #1D5C46 | #8FCFAE |
-| Hinweis | #9A4A17 | #EFB07A |
-| Linie | #E2DCCD | #2F3837 |
+| Hintergrund | #F6F5F1 | #0C0D12 |
+| Fläche | #FFFFFF | #15171E |
+| Getönte Fläche | #EEEDE7 | #1C1F29 |
+| Text | #14161B | #EDEEF2 |
+| Sekundärtext | #5A5F6B | #A3A8B5 |
+| Akzent für Links, Schaltflächen und Fokus | #4A3FE0 | #A9ABFF |
+| Zweite Stimme für Themen und Hinweise | #B4470C | #FFA873 |
+| Linie | #E3E1D9 | #252833 |
+| Licht (nur Schmuck) | #6D5DFC, #FF8A4C, #FFC94D | #5B4BFF, #FF7A3D, #C98A1A |
 
-Überschriften und Fließtext der Leseansicht in einer Serifenschrift des Systems (Iowan Old Style, Palatino, Georgia), Bedienelemente in der Systemschrift. Keine Webfonts. Fließtext 19 px bei Zeilenhöhe 1,7.
+Der Hintergrund ist leicht warm, damit die Seite nicht kalt wirkt. Die Farben des Lichts tragen nie Text. Standardmäßig dem Betriebssystem folgen, eine ausdrückliche Wahl lokal speichern und vor dem ersten Zeichnen anwenden.
 
-Prüfe Kontrast in den tatsächlichen Kombinationen. Standardmäßig dem Betriebssystem folgen, explizite Auswahl lokal speichern. Theme vor dem ersten Zeichnen anwenden.
+## Schrift
+
+| Aufgabe | Schrift |
+|---|---|
+| Bedienung, Überschriften | Geist |
+| Langer Text in der Leseansicht | Source Serif 4 mit optischen Größen |
+| Angaben: Stand, Anzahl, Art, Abschnittstitel | Geist Mono |
+
+Alle drei sind Teil des Asset-Builds und werden vom eigenen Server ausgeliefert. Nichts kommt von einem fremden Host. Fließtext 19 px bei Zeilenhöhe 1,68, höchstens etwa 44 rem breit. Große Überschriften eng gesetzt und fett.
+
+## Bausteine
+
+- **Kopfzeile** · Bleibt beim Scrollen oben, leicht durchscheinend. Links Zeichen und Name, rechts Bibliothek und Umschalter für das Farbschema. Auf allen Seiten ohne eigene große Suche steht ein kompaktes Suchfeld in der Kopfzeile, auf dem Handy ein Lupensymbol. Die Taste `/` springt in die Suche.
+- **Karten** · Weiße Flächen mit großem Radius und feiner Linie. Beim Überfahren heben sie sich leicht, der Titel nimmt die Akzentfarbe an und ein Pfeil unten rechts füllt sich. Karten einer Quelle zeigen Monogramm, Umfang, Stand, Sprache und bei Archiven mit eigener Bedienung das Kennzeichen „Originalansicht“.
+- **Zeilenlisten** · Suchtreffer und Dokumente stehen als Zeilen in einer gemeinsamen Karte, getrennt durch Linien. Das liest sich schneller als viele einzelne Kästen.
+- **Abschnittstitel** · Klein, in Festbreitenschrift und Großbuchstaben, mit einer Linie bis zum Rand.
 
 ## Ansichten
 
-**Start** · Oben links ARK, rechts Bibliothek und Umschalter. Ein deutlich beschriftetes Suchfeld „Wissen durchsuchen“ mit sichtbarer Suchschaltfläche. Darunter drei bis sechs tatsächlich verfügbare Themen und redaktionell gewählte Schnellzugriffe. Anzahl und Stand der Quellen in einer schlichten Fußzeile. Speicherdiagramme und Warteschlangen gehören in die Verwaltung.
+**Start** · Eine Zeile zum Zustand („ohne Internet verfügbar“), die Überschrift „Wissen, das bleibt.“, ein Satz, die große Suche, darunter die Themen. Danach Schnellzugriffe und Wissensarchive als Karten. Speicherdiagramme und Warteschlangen gehören in die Verwaltung.
 
-**Suche** · Suchtext oben stehen lassen. Ergebnisse als Liste mit Titel, markiertem Textausschnitt, Quelle und Stand. Filter nach Quelle und Sprache. Zurück erhält Filter und Scrollposition. Fehlende Quelle und null Treffer getrennt behandeln.
+**Suche** · Suchtext bleibt oben stehen. Filter nach Quelle und Sprache darunter. Treffer je Quelle gruppiert, mit Monogramm, Anzahl, markiertem Textausschnitt und Stand. Fehlende Quelle und null Treffer getrennt behandeln.
 
-**Lesen** · Quelle und Archivdatum über dem Titel. Mit Inhaltsverzeichnis oder Steckbrief steht eine Begleitspalte neben dem Text, sonst ist die Textspalte mittig. Der Steckbrief („Auf einen Blick“, aus der Infobox eines Archivartikels) steht auf großem Bildschirm offen neben dem Text und ist auf dem Handy eingeklappt. Bilder auf Spaltenbreite begrenzen. Tabellen umbrechen ihren Text und haben keinen eigenen Rahmen mit Scrollbereich. Nur eine dann noch zu breite Tabelle lässt sich seitlich verschieben. Interne Links bleiben in ARK. Externe Links erkennbar kennzeichnen und nie automatisch nachladen.
+**Bibliothek** · Große Überschrift, Themen als Leiste, die auf dem Handy seitlich scrollt, dann Archive und eigene Quellen mit ihren Artikeln.
 
-**Karte** · Fast bildschirmfüllend mit zurückhaltender Werkzeugleiste und dauerhaft sichtbar bleibenden Quellenhinweisen. Ortsdetails auf dem Handy von unten einblenden. Bei fehlender Standortfreigabe bleibt manuelles Navigieren möglich.
+**Lesen** · Über dem Titel die Quelle als Plakette mit Monogramm und Stand. Titel sehr groß. Der Text in Serifenschrift, Zwischenüberschriften in der Grotesk mit einer Linie darüber. Rechts das Inhaltsverzeichnis, das beim Lesen mitläuft und den aktuellen Abschnitt hervorhebt, oder der Steckbrief „Auf einen Blick“. Auf dem Handy sind beide eingeklappt. Eine dünne Linie am oberen Rand zeigt den Lesefortschritt. Dokumente eines Artikels stehen als Zeilenliste unter dem Text. Tabellen umbrechen ihren Text, nur eine dann noch zu breite Tabelle lässt sich seitlich verschieben. Externe Links sind gekennzeichnet und werden nie automatisch nachgeladen.
+
+**Originalansicht** · Unter der Kopfzeile eine schmale Leiste mit Zurück, Monogramm, Titel, Stand und „Ohne Rahmen öffnen“. Der Rest des Fensters gehört dem Archiv.
+
+**Karte** · Noch nicht gebaut. Fast bildschirmfüllend mit zurückhaltender Werkzeugleiste und dauerhaft sichtbaren Quellenhinweisen.
+
+## Regeln, die bleiben
+
+- Alles funktioniert ohne JavaScript. Fortschrittslinie, mitlaufendes Inhaltsverzeichnis und Tastenkürzel sind Zugaben.
+- Kontrast in den tatsächlichen Kombinationen prüfen. Keine Information allein über Farbe.
+- Touchziele mindestens 44 px, sichtbarer Fokus, beschriftete Schaltflächen.
+- Bewegung ist kurz und zurückhaltend und entfällt bei „Bewegung reduzieren“.
+- Auf gemeinsam genutzten Geräten keinen persönlichen Verlauf ohne bewusste Aktivierung anzeigen.
 
 ## Beispieltexte
 
 - Leer · „Noch keine Inhalte freigegeben.“
 - Ohne Treffer · „Zu deiner Suche gibt es keine Treffer. Probiere einen kürzeren Begriff.“
 - Teilweise verfügbar · „Wikipedia ist gerade nicht erreichbar. Deine Dokumente werden weiterhin durchsucht.“
-- KI · „Der lokale Assistent ist offline. Du kannst alle verfügbaren Quellen durchsuchen.“
 
 ## Sichtprüfung
 
-Teste 375, 768 und 1440 px, beide Farbschemata, Tastaturbedienung, sichtbaren Fokus, beschriftete Schaltflächen, 200 % Zoom und lange deutsche Titel. Plane Touchziele um 44 px. Keine Information allein über Farbe vermitteln. Auf gemeinsam genutzten Geräten keinen persönlichen Verlauf ohne bewusste Aktivierung anzeigen.
+Teste 375, 768 und 1440 px, beide Farbschemata, Tastaturbedienung, sichtbaren Fokus, 200 % Zoom und lange deutsche Titel.

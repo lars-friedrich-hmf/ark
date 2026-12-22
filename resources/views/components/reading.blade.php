@@ -8,33 +8,42 @@
     With a table of contents or a fact sheet the text gets a companion column.
     Without them the text column is centred on the page.
 --}}
-<article class="{{ $hasAside ? 'mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-[auto_1fr] lg:gap-x-14' : 'mx-auto max-w-[46rem]' }}">
+<div class="progress" aria-hidden="true" data-reading-progress></div>
+
+<article data-reading class="{{ $hasAside ? 'mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr] lg:gap-x-16' : 'mx-auto max-w-[44rem]' }}">
     <header class="lg:col-start-1">
-        <p class="eyebrow">
-            {{ $source->title }}@if ($source->version) · {{ __('ark.article.version') }} {{ $source->version }}@endif
+        <p class="source-chip">
+            <x-monogram small :text="$source->title" />
+            <span class="min-w-0 truncate">{{ $source->title }}</span>
+            @if ($source->version)
+                <span class="meta shrink-0">{{ __('ark.article.version') }} {{ $source->version }}</span>
+            @endif
         </p>
-        <h1 class="display mt-2 text-4xl [overflow-wrap:anywhere] hyphens-auto sm:text-5xl">{{ $title }}</h1>
+        <h1 class="display mt-5 text-[2.5rem] [overflow-wrap:anywhere] hyphens-auto sm:text-6xl">{{ $title }}</h1>
         @if ($excerpt)
-            <p class="mt-5 font-serif text-xl leading-relaxed text-muted">{{ $excerpt }}</p>
+            <p class="mt-6 text-xl leading-relaxed text-muted sm:text-[1.4rem]">{{ $excerpt }}</p>
         @endif
     </header>
 
     @if ($hasAside)
-        <aside class="mt-7 grid gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-2 lg:content-start">
+        <aside class="mt-8 grid gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-1 lg:content-start">
             @if ($hasToc)
-                <nav aria-label="{{ __('ark.article.toc') }}" class="hidden lg:block {{ $factsheet ? '' : 'sticky top-6' }}">
+                <nav aria-label="{{ __('ark.article.toc') }}" data-toc class="toc hidden lg:block {{ $factsheet ? '' : 'sticky top-24 max-h-[calc(100dvh-8rem)] overflow-y-auto' }}">
                     <p class="eyebrow">{{ __('ark.article.toc') }}</p>
-                    <ol class="mt-2 grid border-l-2 border-line text-[0.95rem]">
+                    <ol class="mt-3 border-l border-line">
                         @foreach ($toc as $entry)
-                            <li><a class="-ml-0.5 block border-l-2 border-transparent py-1.5 pl-4 no-underline hover:border-accent" href="#{{ $entry['id'] }}">{{ $entry['title'] }}</a></li>
+                            <li><a href="#{{ $entry['id'] }}">{{ $entry['title'] }}</a></li>
                         @endforeach
                     </ol>
                 </nav>
                 <details class="card lg:hidden">
-                    <summary class="flex min-h-12 cursor-pointer items-center px-5 font-semibold">{{ __('ark.article.toc') }}</summary>
+                    <summary class="flex min-h-12 cursor-pointer items-center justify-between px-5 font-semibold">
+                        {{ __('ark.article.toc') }}
+                        <span class="badge">{{ count($toc) }}</span>
+                    </summary>
                     <ol class="border-t border-line px-5 py-2">
                         @foreach ($toc as $entry)
-                            <li><a class="flex min-h-11 items-center" href="#{{ $entry['id'] }}">{{ $entry['title'] }}</a></li>
+                            <li><a class="flex min-h-11 items-center no-underline" href="#{{ $entry['id'] }}">{{ $entry['title'] }}</a></li>
                         @endforeach
                     </ol>
                 </details>
@@ -52,14 +61,21 @@
         </aside>
     @endif
 
-    <div class="mt-8 lg:col-start-1">
+    <div class="mt-10 lg:col-start-1">
         <div class="article-body">{{ $slot }}</div>
 
-        <footer class="mt-12 border-t border-line pt-5 text-sm text-muted">
+        @isset($after)
+            {{ $after }}
+        @endisset
+
+        <footer class="mt-14 border-t border-line pt-6 text-sm text-muted">
             @if ($licenseNote)
-                <p><span class="font-semibold">{{ __('ark.article.license') }}:</span> {{ $licenseNote }}</p>
+                <p><span class="font-semibold text-ink">{{ __('ark.article.license') }}:</span> {{ $licenseNote }}</p>
             @endif
-            <p class="mt-1"><a class="inline-flex min-h-11 items-center" href="{{ route('library') }}">← {{ __('ark.article.back_to_library') }}</a></p>
+            <p class="mt-4 flex flex-wrap gap-2">
+                <a class="button button-quiet" href="{{ route('library') }}">← {{ __('ark.article.back_to_library') }}</a>
+                <a class="button button-quiet" href="#inhalt">↑ {{ __('ark.article.to_top') }}</a>
+            </p>
         </footer>
     </div>
 </article>

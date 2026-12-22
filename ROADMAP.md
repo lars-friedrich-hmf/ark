@@ -343,6 +343,20 @@ Nicht geprüft:
 - Hochladen im Container und auf dem NAS, Dateien nahe der Grenze von 60 MB.
 - Die Originalansicht auf einem echten Smartphone. HTTPS.
 
+### Neues Gestaltungskonzept „Leuchtfeuer“ · 22.12.2026 · nur im Zweig `redesign`
+
+Auf Wunsch des Eigentümers ein vollständig neues Design, unabhängig von den bisherigen Vorgaben. Beschreibung in `DESIGN.md`. Nicht im Hauptzweig, nicht veröffentlicht.
+
+Umgesetzt: neues Stylesheet, neues Zeichen und Favicon, Kopfzeile mit Suche, Monogramm je Quelle, Start, Suche, Bibliothek, Leseansicht mit mitlaufendem Inhaltsverzeichnis und Fortschrittslinie, Dokumentliste, Leiste der Originalansicht, Fehlerseite. Drei Schriften (Geist, Geist Mono, Source Serif 4) als Teil des Asset-Builds. Die Verwaltung übernimmt nur die Akzentfarbe.
+
+Geprüft:
+
+- `php artisan test`: 118 Tests bestanden. `npm run build` erfolgreich, Schriften liegen in `public/build`, keine Anfrage an fremde Hosts.
+- Headless-Browser, gesichtete Bildschirmfotos: Start (1440 hell und dunkel, 375 hell), Bibliothek (1440 hell), eigener Artikel mit Dokument (1440 hell, 375 dunkel), Wikipedia-Artikel (1440 dunkel; mit Steckbrief 1440 und 375 hell), Suche (1440 hell), Originalansicht (1440 hell). Kein waagerechter Überlauf, keine Konsolenfehler der eigenen Seiten.
+- Dabei gefunden und behoben (eigener Commit, gilt auch für den Hauptzweig): Manche Archive liefern Stylesheets und Skripte ohne Typangabe. Der Browser verwarf sie in der Originalansicht. ARK leitet den Typ jetzt aus dem Dateinamen ab.
+
+Nicht geprüft: 768 px, 200 % Zoom, Tastaturbedienung von Hand, Messung der Kontraste, Safari und Firefox, echtes Smartphone, das Image im Container (die Schriften vergrößern den Build), die Fehlerseite und die Suche bei 375 px als gesichtetes Bild.
+
 ## Phase 4 · Erste öffentliche Version
 
 - [ ] Frische Installation in leerer Umgebung ausschließlich nach README. Jeden manuellen Zusatzschritt nachtragen. Teststatus für DSM und generische Docker-Installation separat ausweisen.
