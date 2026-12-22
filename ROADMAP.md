@@ -330,10 +330,12 @@ Geprüft:
 - Auf dem Mac mit zwei Entwicklungsservern als erste und zweite Adresse und sechs echten kleinen Archiven, geladen über `ark:download-archives` (erster echter Lauf des Sammelbefehls, sechs Downloads nacheinander): DevDocs Bash, Stack Exchange Sustainability, NHS Medicines, Open Textbook Library (sl), PhET (oc), `zimgit-water`. Alle zeigen im Headless-Browser ihre Startseite mit funktionierender Bedienung, eine PDF-Datei aus `zimgit-water` erscheint im Rahmen. Bildschirmfotos bei 1440 px, zwei bei 375 px gesichtet.
 - Ohne zweite Adresse (strenge Abschottung) starteten Open Textbook Library, PhET und `zimgit-water` nicht, DevDocs schon. Das ist der Grund für die zweite Adresse.
 - Dokument an einem Artikel: Anzeige unter dem Artikel bei 1440 px hell und 375 px dunkel, Abruf der Datei. Im Artikelformular der Verwaltung im Headless-Browser: vorhandene Datei wird angezeigt, eine Test-PDF hochgeladen und gespeichert, danach unter dem Artikel sichtbar. Keine Konsolenfehler, kein Überlauf bei 1440 und 375 px.
+- CI zu `62367c4`: alle sechs Jobs erfolgreich, darunter der neue Schritt „Originalansicht“ im Compose-Test auf amd64 und arm64 (zweite Adresse hinter nginx, Abschottung auf beiden Adressen, nichts außer Archivinhalten erreichbar) und die Installation nach Weg A.
+- Fehler nach der ersten Fassung, auf dem Mac gefunden: Unter einem anderen Namen der Hauptadresse blieb der Rahmen leer, weil die zweite Adresse das Einbetten nur unter demselben Rechnernamen erlaubte. Behoben, die Einschränkung gilt nur noch auf der Adresse von ARK.
 
 Nicht geprüft:
 
-- Die zweite Adresse hinter nginx im Container (Schritt im Compose-Test geschrieben) und auf dem NAS, die Firewall von DSM.
+- Die zweite Adresse auf dem NAS, die Firewall von DSM.
 - Karten (`maps_…`), Videos, Dateien mit mehreren hundert Megabyte, iFixit, die großen Archive.
 - Hochladen im Container und auf dem NAS, Dateien nahe der Grenze von 60 MB.
 - Die Originalansicht auf einem echten Smartphone. HTTPS.

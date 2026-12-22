@@ -433,7 +433,7 @@ So fügst du ein Wissensarchiv von Hand hinzu (Weg B):
 - In `.env` steht dafür `ARK_ARCHIVE_URL`, zum Beispiel `http://ark.home.arpa:8182`. Der Name muss derselbe sein wie in `APP_URL`.
 - Der Port muss aus dem Heimnetz direkt erreichbar sein. Er läuft nicht über den Reverse Proxy aus Kapitel 8. Ist in DSM die Firewall eingeschaltet, gib Port 8182 für das Heimnetz frei (Systemsteuerung → Sicherheit → Firewall, 🚧 Klickpfad nicht geprüft).
 - Ohne `ARK_ARCHIVE_URL` bleibt die Originalansicht auf der Adresse von ARK und sperrt Skripte in eine strengere Abschottung. Einfache Archive funktionieren damit, Simulationen, Lehrbuch- und PDF-Sammlungen starten nicht.
-- 🚧 Mit HTTPS vor ARK braucht auch die zweite Adresse HTTPS. Das ist noch nicht beschrieben.
+- 🚧 Rufst du ARK über HTTPS auf, blockiert der Browser eine zweite Adresse mit `http://`. Sie braucht dann ebenfalls HTTPS, zum Beispiel über einen zweiten Reverse-Proxy-Eintrag. Das ist noch nicht beschrieben und nicht geprüft.
 
 Geprüft auf dem Entwicklungsrechner mit je einem kleinen Archiv: DevDocs, Stack Exchange, NHS Medicines, Open Textbook Library, PhET und einer PDF-Sammlung (`zimgit-water`), einschließlich Anzeige einer PDF-Datei im Rahmen. Im Container ist die zweite Adresse automatisch getestet, auf dem NAS 🚧 noch nicht. Nicht geprüft sind Karten (`maps_…`), Videos und sehr große Dateien.
 
