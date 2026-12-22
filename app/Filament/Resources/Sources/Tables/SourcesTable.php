@@ -72,6 +72,19 @@ class SourcesTable
                     ->requiresConfirmation()
                     ->deselectRecordsAfterCompletion()
                     ->action(fn (Collection $records) => $records->each->update(['is_published' => false])),
+                // Only archives can update themselves. Own sources in the selection stay untouched.
+                BulkAction::make('enableAutoUpdate')
+                    ->label(__('ark.admin.auto_update_selected'))
+                    ->modalDescription(__('ark.admin.auto_update_help'))
+                    ->requiresConfirmation()
+                    ->deselectRecordsAfterCompletion()
+                    ->action(fn (Collection $records) => $records->where('type', Source::TYPE_ZIM)->each->update(['auto_update' => true])),
+                BulkAction::make('disableAutoUpdate')
+                    ->label(__('ark.admin.auto_update_selected_off'))
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->deselectRecordsAfterCompletion()
+                    ->action(fn (Collection $records) => $records->where('type', Source::TYPE_ZIM)->each->update(['auto_update' => false])),
             ]);
     }
 }

@@ -138,6 +138,8 @@ return [
         'publish_selected' => 'Ausgewählte freigeben',
         'unpublish_selected' => 'Ausgewählte zurückziehen',
         'auto_update' => 'Automatisch aktualisieren',
+        'auto_update_selected' => 'Automatisch aktualisieren',
+        'auto_update_selected_off' => 'Nicht mehr automatisch aktualisieren',
         'auto_update_short' => 'Aktualisiert sich',
         'auto_update_help' => 'ARK fragt einmal täglich den öffentlichen Katalog des Kiwix-Projekts, lädt eine neuere Fassung und löscht danach die alte Datei. Dafür braucht dieses Gerät Internet. Die Freigabe bleibt, wie sie ist.',
     ],

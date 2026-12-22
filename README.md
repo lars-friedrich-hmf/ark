@@ -393,7 +393,7 @@ So lädst du viele Archive auf einmal:
 2. Lege die Datei in den Ordner mit den Wissensarchiven (`ARK_ZIM_PATH`). Im Container heißt er `/data/zim`.
 3. Erst ansehen, was geladen würde: `docker compose exec app php artisan ark:download-archives --file=/data/zim/liste.txt --dry-run`. Die Ausgabe nennt jede Datei mit Größe, die Summe und den freien Platz. Unbekannte Namen und fehlende Varianten werden mit den möglichen Varianten genannt.
 4. Einreihen: derselbe Befehl ohne `--dry-run`. Nach der Rückfrage laufen die Downloads nacheinander im Hintergrund, die kleinsten zuerst. Fortschritt, Abbrechen und erneutes Versuchen wie gewohnt unter „Downloads“.
-5. Freigeben: unter „Quellen“ mehrere Archive ankreuzen und „Ausgewählte freigeben“ wählen.
+5. Freigeben: unter „Quellen“ mehrere Archive ankreuzen und „Ausgewählte freigeben“ wählen. Auf demselben Weg schaltest du mit „Automatisch aktualisieren“ die automatische Aktualisierung für mehrere Archive ein.
 
 Den Katalognamen eines Archivs findest du im Suchdialog unter „Downloads“ nicht direkt. Er ist der Dateiname ohne Variante und Datum: Aus `wikipedia_de_all_nopic_2026-10.zim` wird `wikipedia_de_all:nopic`. Geprüft ist der Befehl automatisch und im Probelauf gegen den echten Katalog, 🚧 nicht im Container.
 

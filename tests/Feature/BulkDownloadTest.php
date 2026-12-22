@@ -140,4 +140,19 @@ class BulkDownloadTest extends TestCase
         Livewire::test(ListSources::class)->callTableBulkAction('unpublishSelected', $sources);
         $this->assertSame(0, Source::where('is_published', true)->count());
     }
+
+    public function test_admin_switches_automatic_updates_for_several_archives_at_once(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $sources = collect(['beispielwiki_de_a_2026-10', 'beispielwiki_de_b_2026-10'])
+            ->map(fn (string $book) => Source::factory()->archive($book)->create())
+            ->push($own = Source::factory()->create());
+
+        Livewire::test(ListSources::class)->callTableBulkAction('enableAutoUpdate', $sources);
+        $this->assertSame(2, Source::where('auto_update', true)->count());
+        $this->assertFalse((bool) $own->refresh()->auto_update);
+
+        Livewire::test(ListSources::class)->callTableBulkAction('disableAutoUpdate', $sources);
+        $this->assertSame(0, Source::where('auto_update', true)->count());
+    }
 }
