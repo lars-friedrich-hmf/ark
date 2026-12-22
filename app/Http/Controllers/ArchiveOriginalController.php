@@ -87,8 +87,10 @@ class ArchiveOriginalController extends Controller
 
         $separateOrigin = (int) $request->server('SERVER_PORT') === config('ark.archive_internal_port');
         $type = strtolower(trim(explode(';', (string) ($headers['Content-Type'] ?? ''))[0]));
-        $host = $request->getHost();
-        $ancestors = "frame-ancestors 'self' http://{$host}:* https://{$host}:* http://{$host} https://{$host}";
+        // Through the second address the content is public reading matter without any session, and
+        // the frame page may be reached under another name (reverse proxy, HTTPS). Framing is only
+        // restricted on ARK's own address.
+        $ancestors = $separateOrigin ? 'frame-ancestors *' : "frame-ancestors 'self'";
 
         if (in_array($type, self::VIEWER_TYPES, true)) {
             // A sandboxed frame cannot display a PDF, so without the second address it is offered as a download there.
