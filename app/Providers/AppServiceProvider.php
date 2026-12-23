@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Ai\AiClient;
 use App\Models\Article;
 use App\Models\Source;
 use Illuminate\Support\Facades\View;
@@ -20,6 +21,14 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // The button "KI befragen" exists only while the model is switched on in the administration.
+        View::composer('components.search-form', function (ViewInstance $view): void {
+            $client = app(AiClient::class);
+            $enabled = $client->settings()->isConfigured();
+
+            $view->with(['aiEnabled' => $enabled, 'aiAvailable' => $enabled && $client->wasAvailable()]);
+        });
+
         // Number of released sources and their latest change, for the footer and the page headers.
         View::composer(['components.layouts.app', 'library.index'], function (ViewInstance $view): void {
             $visible = Article::query()->visibleToReaders();

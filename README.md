@@ -19,6 +19,7 @@ ARK ist ein Wissensportal für zu Hause, das ohne Internet funktioniert. Es läu
 - [9. Erster Artikel](#9-erster-artikel)
 - [10. Fehlerhilfe](#10-fehlerhilfe)
 - [11. Betrieb](#11-betrieb)
+- [12. KI-Antworten (optional)](#12-ki-antworten-optional)
 - [Checkliste](#checkliste)
 - [Lizenz und Inhalte](#lizenz-und-inhalte)
 
@@ -106,8 +107,8 @@ Getestete Versionen: Laravel 13.48.0, Filament 5.12.7, Livewire 4.4.13, Tailwind
  └──────────────┘           └────┬─────┘          │ ARK  (Webserver, App)     │
                                  │                │ Kiwix (Wissensarchive)    │
                             Internet              └────────────┬─────────────┘
-                       (nur für Einrichtung                    │ optional 🚧
-                        und Aktualisierung)            Lokale KI auf einem Mac
+                       (nur für Einrichtung                    │ optional
+                        und Aktualisierung)            Sprachmodell im Heimnetz
 ```
 
 - **Wofür Internet nötig ist** · Einmalig für das Herunterladen von ARK und später für das Herunterladen oder Aktualisieren von Wissensarchiven. Das Lesen und Suchen braucht kein Internet.
@@ -115,7 +116,7 @@ Getestete Versionen: Laravel 13.48.0, Filament 5.12.7, Livewire 4.4.13, Tailwind
 - **Was lokal bleibt** · Alles. ARK sendet keine Nutzungsdaten, lädt keine Schriften oder Skripte aus dem Internet und verlangt keine Registrierung bei einem Dienst.
 - **Was ohne Internet funktioniert** · Startseite, Suche, Bibliothek, Artikel mit Bildern und die Verwaltung.
 
-Was heute fertig ist: Startseite, Suche, Bibliothek, Leseseite, helles und dunkles Erscheinungsbild, die geschützte Verwaltung für eigene Artikel sowie das Anzeigen und Durchsuchen von Wissensarchiven (ZIM-Dateien über Kiwix). Archive lädst du in der Verwaltung aus dem Katalog des Kiwix-Projekts oder legst sie selbst als Datei in einen Ordner. Geplante Aktualisierungen von Archiven, Bücher, Karten und die optionale KI folgen in späteren Phasen.
+Was heute fertig ist: Startseite, Suche, Bibliothek, Leseseite, helles und dunkles Erscheinungsbild, die geschützte Verwaltung für eigene Artikel sowie das Anzeigen und Durchsuchen von Wissensarchiven (ZIM-Dateien über Kiwix). Archive lädst du in der Verwaltung aus dem Katalog des Kiwix-Projekts oder legst sie selbst als Datei in einen Ordner. Optional beantwortet ein Sprachmodell im eigenen Netz Fragen mit Belegen aus deinen Quellen (Kapitel 12). Bücher und Karten folgen in späteren Phasen.
 
 ## 2. Vorabcheck
 
@@ -504,6 +505,44 @@ Was wo liegt:
 - **Deinstallieren** · 1. Projekt im Container Manager stoppen und löschen, oder `docker compose down`. Getestet: Dabei bleiben alle Daten im Laufzeitordner erhalten, ein erneutes Erstellen bringt ARK mit allen Inhalten zurück. 2. Erst wenn du die Daten wirklich nicht mehr brauchst: den Laufzeitordner und den Ordner mit den Wissensarchiven löschen. Das lässt sich nicht rückgängig machen. 3. Reverse-Proxy-Regel aus Kapitel 8 und DNS-Umschreibung aus Kapitel 7 entfernen. 4. Nicht mehr benötigte Images im Container Manager unter „Image“ löschen. Die Schritte 2 bis 4 sind 🚧 nicht getestet.
 - **Wissensarchive** lassen sich neu herunterladen und müssen nicht zwingend gesichert werden.
 - **DNS zuerst zurückstellen.** Wenn du den DNS-Dienst abschalten willst, trage vorher im Router wieder die alten DNS-Werte ein. Sonst verliert das ganze Heimnetz die Namensauflösung.
+
+## 12. KI-Antworten (optional)
+
+**Status · Die Seite von ARK ist automatisch getestet (15 Tests) und auf dem Entwicklungsrechner mit einem nachgestellten Modellserver im Browser geprüft. 🚧 Noch nicht geprüft: ein echtes Sprachmodell, die Referenzinstallation und der Weg über den Reverse Proxy.**
+
+ARK kann Fragen an ein Sprachmodell weitergeben, das auf einem anderen Gerät in deinem Netz läuft, zum Beispiel auf einem Mac mit MLX oder Ollama. ARK selbst enthält kein Modell und lädt keines herunter. Ohne diese Einrichtung ändert sich nichts: Der Knopf erscheint dann gar nicht.
+
+**Was du siehst** · Neben „Suchen“ steht der Knopf „KI befragen“. Er ist ausgegraut, solange das Modell nicht antwortet, etwa weil das andere Gerät aus ist. Die Antwort erscheint Wort für Wort. Aussagen aus deinen Quellen tragen eine Nummer, darunter stehen die Fundstellen zum Anklicken. Findet sich nichts Passendes, antwortet das Modell aus eigenem Wissen, und ARK schreibt dazu, dass es dafür keinen Beleg in deinen Quellen gibt.
+
+**Was das Modell erhält** · Die Frage und kurze Textstellen aus Quellen, die für Leser freigegeben sind. Nicht freigegebene Artikel und Quellen gelangen nie dorthin. ARK schickt das an die Adresse, die du einträgst. Liegt sie im eigenen Netz, verlässt nichts dein Netz.
+
+**Einrichten**
+
+1. Auf dem anderen Gerät einen Server mit OpenAI-kompatibler Schnittstelle starten, der Anfragen aus dem Netz annimmt (nicht nur vom eigenen Gerät). Das können unter anderem MLX, Ollama, LM Studio und llama.cpp. Das Gerät braucht eine feste Adresse im Netz.
+2. In ARK anmelden → Verwaltung → „KI“.
+3. „Adresse der Schnittstelle“ eintragen, zum Beispiel `http://192.168.1.50:8080/v1`. Die Zahl nach dem Doppelpunkt ist der Port des Servers.
+4. „Verbindung prüfen“ anklicken. Erfolgssignal: „Der Server antwortet.“ mit der Liste der vorhandenen Modelle.
+5. Einen Namen aus dieser Liste bei „Modell“ eintragen, „KI einschalten“ aktivieren, „Speichern“.
+6. Startseite öffnen. Erfolgssignal: Der Knopf „KI befragen“ ist anklickbar.
+
+| Feld | Bedeutung | Vorgabe |
+|---|---|---|
+| Schlüssel | Nur wenn der Server einen verlangt. Wird verschlüsselt gespeichert und nicht wieder angezeigt | leer |
+| Temperatur | Niedrig hält die Antwort näher an den Fundstellen | 0,2 |
+| Höchstlänge der Antwort | In Tokens, grob drei Viertel eines Wortes | 700 |
+| Zeitlimit | Sekunden, nach denen ARK eine Antwort abbricht | 120 |
+| Fundstellen je Frage | Wie viele Textstellen das Modell erhält | 6 |
+| Zusätzliche Felder der Anfrage | JSON für Besonderheiten des Servers, zum Beispiel `{"enable_thinking": false}` | leer |
+| Zusätzliche Anweisungen | Eigener Text, der an die festen Anweisungen angehängt wird | leer |
+
+**Typische Fehler**
+
+- **„Der Server antwortet nicht.“** · Gerät aus oder im Ruhezustand, falscher Port, `/v1` vergessen, oder der Server nimmt nur Anfragen vom eigenen Gerät an. Auch eine Firewall auf dem anderen Gerät kann die Anfrage ablehnen.
+- **Knopf bleibt ausgegraut** · ARK fragt höchstens alle 20 Sekunden nach. Seite nach kurzer Zeit neu laden.
+- **Antwort bricht nach etwa einer Minute ohne Text ab** · 🚧 Vermutung, nicht geprüft: Ein Reverse Proxy vor ARK beendet Verbindungen, auf denen eine Minute lang nichts kommt. Das kann passieren, wenn das Modell erst geladen werden muss. Noch einmal versuchen, oder im Reverse Proxy das Zeitlimit erhöhen.
+- **Antwort beginnt erst nach langer Pause** · Manche Modelle denken zuerst nach. ARK blendet das aus, die Wartezeit bleibt. Abhilfe je nach Server über „Zusätzliche Felder der Anfrage“.
+
+Grenzen: Jede Frage steht für sich, es gibt keinen Gesprächsverlauf. Archive ohne Volltextindex liefern keine Fundstellen. Höchstens zehn Fragen pro Minute je Gerät. Antworten können Fehler enthalten.
 
 ## Checkliste
 

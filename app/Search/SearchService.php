@@ -36,6 +36,12 @@ class SearchService
         ))->values();
     }
 
+    /** The best hits of one source for one query. The caller has already authorised the source. */
+    public function top(Source $source, string $query, int $count): SourceResults
+    {
+        return $this->providerFor($source)->search($source, $query, null, 1, $count);
+    }
+
     private function providerFor(Source $source): SearchProvider
     {
         return $source->isArchive() ? $this->kiwix : $this->local;

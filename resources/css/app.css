@@ -339,6 +339,27 @@
         color: var(--ark-ink);
     }
 
+    /* "KI befragen": clearly a second way, not a second search button. */
+    .button-ai {
+        background: color-mix(in srgb, var(--ark-accent) 10%, var(--ark-surface));
+        color: var(--ark-accent);
+        border-color: color-mix(in srgb, var(--ark-accent) 35%, var(--ark-line));
+        white-space: nowrap;
+    }
+
+    .button-ai:hover {
+        background: color-mix(in srgb, var(--ark-accent) 18%, var(--ark-surface));
+        color: var(--ark-accent);
+    }
+
+    .button:disabled {
+        background: var(--ark-soft);
+        color: var(--ark-muted);
+        border-color: var(--ark-line);
+        cursor: not-allowed;
+        transform: none;
+    }
+
     .field {
         min-height: 2.75rem;
         width: 100%;
@@ -396,6 +417,125 @@
         min-height: 3.4rem;
         padding: 0 1.5rem;
         border-radius: 1rem;
+    }
+
+    /* With two buttons a phone has no room left for typing: the buttons move below the field. */
+    @media (max-width: 39.99rem) {
+        .search-bar:has(.button-ai) {
+            flex-wrap: wrap;
+            padding: 0.4rem 0.4rem 0.4rem 1rem;
+        }
+
+        .search-bar:has(.button-ai) input {
+            flex-basis: calc(100% - 2.5rem);
+        }
+
+        .search-bar:has(.button-ai) .button {
+            flex: 1;
+            padding: 0 0.75rem;
+        }
+
+        .search-bar:has(.button-ai) .button:first-of-type {
+            margin-left: -0.6rem;
+        }
+    }
+
+    /* ---------- Answer of the language model ---------- */
+    .ai-answer {
+        padding: 1.4rem 1.5rem 1.5rem;
+        border-color: color-mix(in srgb, var(--ark-accent) 28%, var(--ark-line));
+    }
+
+    .ai-mark {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 0.65rem;
+        background: linear-gradient(135deg, var(--ark-glow-a), var(--ark-glow-b));
+        color: #fff;
+    }
+
+    .ai-mark.is-busy {
+        animation: ai-pulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes ai-pulse {
+        50% {
+            opacity: 0.45;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .ai-mark.is-busy {
+            animation: none;
+        }
+    }
+
+    .ai-text {
+        font-size: 1.08rem;
+        line-height: 1.65;
+        overflow-wrap: anywhere;
+    }
+
+    .ai-text > * + * {
+        margin-top: 0.75rem;
+    }
+
+    .ai-text ul,
+    .ai-text ol {
+        padding-left: 1.4rem;
+    }
+
+    .ai-text ul {
+        list-style: disc;
+    }
+
+    .ai-text ol {
+        list-style: decimal;
+    }
+
+    .ai-text li + li {
+        margin-top: 0.3rem;
+    }
+
+    /* A source number, in the text and in the list below it. */
+    .cite {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 1.35rem;
+        height: 1.35rem;
+        margin: 0 0.1rem;
+        padding: 0 0.3rem;
+        border-radius: 0.45rem;
+        background: color-mix(in srgb, var(--ark-accent) 14%, var(--ark-surface));
+        color: var(--ark-accent);
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-decoration: none;
+        vertical-align: 0.1em;
+    }
+
+    .ai-sources a {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        min-height: 2.75rem;
+        padding: 0.35rem 0;
+        color: var(--ark-ink);
+        text-decoration: none;
+    }
+
+    .ai-sources a:hover .font-semibold {
+        color: var(--ark-accent);
+    }
+
+    .ai-sources .cite {
+        flex: none;
+        vertical-align: 0;
     }
 
     /* ---------- Hero ---------- */

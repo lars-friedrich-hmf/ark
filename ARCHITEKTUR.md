@@ -38,4 +38,4 @@ Reihenfolge je Quelle · Katalog prüfen → Platz für alte und neue Version pr
 
 ## Erweiterungen
 
-Karten mit MapLibre und PMTiles. HTTP-Bereichsanfragen, lokale Styles, Glyphen, Sprites und Attribution testen. Optionale KI nur über eine konfigurierte lokale Schnittstelle mit kurzen Zeitlimits und Quellenbelegen. Keine Weitergabe an externe Modelle. Suchergebnisse bleiben bei Ausfall sichtbar. Modelle und Karten nicht als Voraussetzung für die erste Installation behandeln.
+Karten mit MapLibre und PMTiles. HTTP-Bereichsanfragen, lokale Styles, Glyphen, Sprites und Attribution testen. Optionale KI nur über eine konfigurierte lokale Schnittstelle mit kurzen Zeitlimits und Quellenbelegen. Adresse, Modell und Parameter stehen in der Verwaltung, gesprochen wird die OpenAI-kompatible Schnittstelle. Seiten warten nie auf das Modell: Der Zustand wird im Hintergrund abgefragt und kurz zwischengespeichert. Das Modell erhält nur Textstellen aus Quellen, die für Leser freigegeben sind. Keine Weitergabe an externe Modelle. Suchergebnisse bleiben bei Ausfall sichtbar. Modelle und Karten nicht als Voraussetzung für die erste Installation behandeln.

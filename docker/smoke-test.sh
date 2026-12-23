@@ -173,6 +173,9 @@ if grep -qi '^x-powered-by' <<< "${headers}"; then die "X-Powered-By wird gesend
 ok "Sicherheitskopfzeilen gesetzt, keine Versionsangaben"
 expect_status 404 "${BASE}/.env"
 expect_status 404 "${BASE}/artisan.php"
+# Without a configured language model its pages do not exist and nothing is asked.
+expect_status 404 "${BASE}/ki?q=test"
+expect_body "${BASE}/ki/status" '"available":false'
 expect_status 302 "${BASE}/admin"
 expect_status 200 "${BASE}/admin/login"
 expect_status 404 "${BASE}/admin/register"

@@ -357,6 +357,18 @@ Geprüft:
 
 Nicht geprüft: 768 px, 200 % Zoom, Tastaturbedienung von Hand, Messung der Kontraste, Safari und Firefox, echtes Smartphone, das Image im Container (die Schriften vergrößern den Build), die Fehlerseite und die Suche bei 375 px als gesichtetes Bild.
 
+### KI-Antworten über ein Sprachmodell im Netz (23.12.2026)
+
+Umgesetzt: Verwaltung → „KI“ mit Adresse, Modell, Schlüssel, Temperatur, Höchstlänge, Zeitlimit, Zahl der Fundstellen, zusätzlichen Feldern der Anfrage und zusätzlichen Anweisungen. Knopf „KI befragen“ neben „Suchen“, ausgegraut solange das Modell nicht antwortet. Antwortseite mit Wort für Wort eintreffendem Text, Belegnummern und Fundstellen. ARK spricht die OpenAI-kompatible Schnittstelle (`/models`, `/chat/completions`), nichts ist an ein Gerät oder Programm gebunden. Das Modell formuliert zuerst Suchwörter auf Deutsch und Englisch, ARK sucht damit in den freigegebenen Quellen und gibt die besten Textstellen mit.
+
+Geprüft:
+
+- `php artisan test`: 133 Tests bestanden, davon 15 neu, alle mit nachgestellten Serverantworten: kein Knopf und keine Seite ohne Einrichtung, keine Anfrage an das Modell beim Seitenaufbau, ausgegrauter Knopf bei nicht erreichbarem Modell, Antwortstrom mit Fundstellen aus eigenen Artikeln und aus einem Archiv, nicht freigegebene Inhalte erreichen das Modell nie, Rückfall auf die Frage selbst ohne brauchbare Suchwörter, Ausblenden von `<think>`-Abschnitten, Fehlermeldung bei Ausfall, Begrenzung auf zehn Fragen pro Minute, Einstellungsseite nur für Administratoren, Schlüssel verschlüsselt und nicht in der Seite, Eingabeprüfung, Verbindungsprüfung.
+- Auf dem Mac mit einem kleinen nachgestellten Modellserver (kein Sprachmodell): Antwort trifft im Browser Wort für Wort ein, Fundstellen kamen aus einem eigenen Artikel und einem echten Archiv über das lokale Kiwix.
+- Headless-Browser, gesichtete Bildschirmfotos: Antwortseite (1440 hell, 375 dunkel), Start mit Knopf (375 dunkel; 1440 hell mit ausgegrautem Knopf nach gestopptem Server), Fehlermeldung mit „Noch einmal versuchen“ (375 hell), Einstellungsseite (1440 hell). Kein waagerechter Überlauf, keine Konsolenfehler, alle Anfragen gingen an den lokalen ARK-Server.
+
+Nicht geprüft: ein echtes Sprachmodell (Qualität der Antworten, der Suchwörter und der Auswahl der Fundstellen ist damit offen), der Antwortstrom durch nginx im Container und durch den Reverse Proxy des NAS, das NAS, viele Quellen gleichzeitig (je Frage eine Suchanfrage pro Quelle), „Verbindung prüfen“ per Klick im Browser, Einstellungsseite bei 375 px als gesichtetes Bild, Antwort aus Modellwissen als gesichtetes Bild.
+
 ## Phase 4 · Erste öffentliche Version
 
 - [ ] Frische Installation in leerer Umgebung ausschließlich nach README. Jeden manuellen Zusatzschritt nachtragen. Teststatus für DSM und generische Docker-Installation separat ausweisen.
@@ -371,4 +383,5 @@ Nicht geprüft: 768 px, 200 % Zoom, Tastaturbedienung von Hand, Messung der Kont
 - [ ] PDF und EPUB, Textsuche mit Fundstellen, getrennte private Bibliothek mit Tests für Rechte und Suchindizes.
 - [ ] Lokale Karten einschließlich Test ohne externe Ressourcen und mit fehlender Standortfreigabe.
 - [ ] Optionaler MLX-Chat mit sichtbaren Fundstellen und Timeout-Test bei ausgeschaltetem Mac.
+  - Die Seite von ARK ist umgesetzt, als einzelne Frage mit Antwort statt als Gespräch (siehe „KI-Antworten über ein Sprachmodell im Netz“). Offen: echtes Modell, NAS, ausgeschalteter Mac.
 - [ ] Medien und Lernmaterial nach tatsächlichem Bedarf.

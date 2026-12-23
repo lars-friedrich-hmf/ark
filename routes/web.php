@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AiController;
 use App\Http\Controllers\ArchiveController;
 use App\Http\Controllers\ArchiveOriginalController;
 use App\Http\Controllers\ArticleController;
@@ -19,6 +20,11 @@ Route::get('/suche', SearchController::class)->name('search');
 Route::get('/bibliothek', LibraryController::class)->name('library');
 Route::get('/artikel/{slug}', [ArticleController::class, 'show'])->name('articles.show');
 Route::get('/artikel/{slug}/dokument/{number}', [ArticleController::class, 'document'])->whereNumber('number')->name('articles.document');
+
+// Optional answers from a language model in the local network. Hidden while it is switched off.
+Route::get('/ki', [AiController::class, 'show'])->name('ai.show');
+Route::get('/ki/status', [AiController::class, 'status'])->name('ai.status');
+Route::get('/ki/antwort', [AiController::class, 'answer'])->middleware('throttle:10,1')->name('ai.answer');
 
 // Unchanged entries of an archive for the sandboxed frame of the original view.
 Route::get('/original/{source}/{path?}', ArchiveOriginalController::class)
