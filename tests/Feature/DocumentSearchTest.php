@@ -143,7 +143,7 @@ class DocumentSearchTest extends TestCase
             ->assertSee('/original/handbuch/files/Wasser%20Handbuch.pdf#page=2', false)
             ->assertSee('<mark>chlorine</mark>', false);
 
-        // Every word has to be on the page, and the beginning of a word is enough.
+        // Every word has to be on the page. Other forms of an English word count ("boil" finds "Boiling").
         $this->get('/suche?q=boil+germs')->assertSee('Wasser Handbuch · Seite 4');
         $this->get('/suche?q=chlorine+germs')->assertDontSee('Wasser Handbuch');
         $this->get('/suche?q=chlorine&sprache=de')->assertDontSee('Wasser Handbuch');
@@ -185,6 +185,32 @@ class DocumentSearchTest extends TestCase
         $article->publish();
         $article->update(['attachments' => [], 'attachment_names' => []]);
         $this->get('/suche?q=membran')->assertOk()->assertDontSee('Anleitung Pumpe');
+    }
+
+    public function test_an_index_of_an_earlier_layout_is_not_searched_and_is_replaced_by_reading_everything_again(): void
+    {
+        $this->fakePdfText();
+        $source = $this->archive();
+        app(DocumentIndexer::class)->run($source);
+        $own = Source::factory()->create();
+        $index = app(DocumentIndex::class);
+        $db = $index->db();
+
+        // The layout of the first version: no source inside the search table, no note about the layout.
+        $db->statement('drop table page_text');
+        $db->statement("create virtual table page_text using fts5(body, document_id unindexed, page unindexed, tokenize = 'unicode61 remove_diacritics 2')");
+        $db->table('meta')->delete();
+        $db->table('page_text')->insert(['body' => 'Boiling water for one minute makes it safe to drink.', 'document_id' => 1, 'page' => 1]);
+
+        $this->assertFalse($index->isCurrent());
+        $this->get('/suche?q=boiling')->assertOk()->assertDontSee('Seite 1');
+
+        $this->artisan('ark:index-documents --now')->expectsOutputToContain('verworfen')->assertSuccessful();
+
+        $this->assertTrue($index->isCurrent());
+        $this->assertSame(DocumentIndexer::DONE, $source->refresh()->pdf_status);
+        $this->assertSame(DocumentIndexer::DONE, $own->refresh()->pdf_status);
+        $this->assertSame(1, $index->search($source->id, ['boiling'], 0, 10)['total']);
     }
 
     public function test_a_broken_index_does_not_break_the_search(): void

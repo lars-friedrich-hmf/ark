@@ -55,7 +55,10 @@ class ArchiveOriginalController extends Controller
     /** Sandbox for the frame and for answers, depending on where the content is served from. */
     public static function sandbox(bool $separateOrigin): string
     {
-        return self::SANDBOX.($separateOrigin ? ' allow-same-origin' : '');
+        // On the second address a window opened by an archive page is a page of that address like any other:
+        // HTML gets its own sandbox again with its answer, and a PDF opened that way reaches the browser's viewer,
+        // which refuses to start inside a sandbox it inherited.
+        return self::SANDBOX.($separateOrigin ? ' allow-same-origin allow-popups-to-escape-sandbox' : '');
     }
 
     public function __invoke(Request $request, string $source, KiwixClient $kiwix, string $path = ''): Response

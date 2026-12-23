@@ -116,10 +116,13 @@ class ArchiveOriginalTest extends TestCase
 
         $this->assertStringContainsString('allow-same-origin', $policy);
         $this->assertStringNotContainsString('allow-top-navigation', $policy);
+        // A collection opens its PDF files in a new tab. The browser's viewer refuses to start in a tab that inherited the sandbox.
+        $this->assertStringContainsString('allow-popups-to-escape-sandbox', $policy);
 
         // A forged host name or port in the request does not count, only where the web server received it.
         $forged = $this->verbatim('/original/handbuch/ordner/', ['HTTP_HOST' => 'localhost:8082', 'SERVER_PORT' => 80])->assertOk()->headers->get('Content-Security-Policy');
         $this->assertStringNotContainsString('allow-same-origin', $forged);
+        $this->assertStringNotContainsString('allow-popups-to-escape-sandbox', $forged);
     }
 
     public function test_the_start_page_and_folders_keep_their_trailing_slash(): void

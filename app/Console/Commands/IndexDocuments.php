@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Documents\DocumentIndex;
 use App\Documents\DocumentIndexer;
 use App\Jobs\IndexDocuments as IndexDocumentsJob;
 use App\Models\Source;
@@ -13,12 +14,26 @@ use Illuminate\Console\Command;
 #[Description('Liest den Text von PDF-Dokumenten in Archiven für die Suche ein')]
 class IndexDocuments extends Command
 {
-    public function handle(DocumentIndexer $indexer): int
+    public function handle(DocumentIndexer $indexer, DocumentIndex $index): int
     {
+        $rebuilt = ! $index->isCurrent();
+
+        if ($rebuilt) {
+            // The layout of the index has changed. It only holds copies, so it is thrown away and read again.
+            $this->info('Der Index hat ein älteres Format. Er wird verworfen, alle PDF-Dokumente werden neu eingelesen.');
+            $index->reset();
+            Source::query()->update(['pdf_status' => null, 'pdf_indexed_book' => null, 'pdf_documents' => 0, 'pdf_pages' => 0, 'pdf_text_pages' => 0]);
+        }
+
         // An archive is due when it has never been read or when Kiwix serves a newer version of it.
         $sources = Source::query()->where('type', Source::TYPE_ZIM)->whereNotNull('book')->get()
             ->filter(fn (Source $source) => $this->option('all') || ($source->pdf_indexed_book !== $source->book
                 && ! in_array($source->pdf_status, [DocumentIndexer::QUEUED, DocumentIndexer::RUNNING], true)));
+
+        if ($rebuilt) {
+            // Documents at own articles are otherwise only read when an article changes.
+            $sources = $sources->concat(Source::query()->where('type', Source::TYPE_LOCAL)->get());
+        }
 
         foreach ($sources as $source) {
             if ($this->option('now')) {
@@ -30,7 +45,7 @@ class IndexDocuments extends Command
             }
         }
 
-        $this->info($sources->count().' Archiv(e) '.($this->option('now') ? 'eingelesen.' : 'zum Einlesen vorgemerkt.'));
+        $this->info($sources->count().' Quelle(n) '.($this->option('now') ? 'eingelesen.' : 'zum Einlesen vorgemerkt.'));
 
         return self::SUCCESS;
     }

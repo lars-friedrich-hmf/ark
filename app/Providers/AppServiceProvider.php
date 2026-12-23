@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Ai\AiClient;
+use App\Documents\DocumentIndex;
 use App\Models\Article;
 use App\Models\Source;
 use Illuminate\Support\Facades\View;
@@ -16,7 +17,8 @@ class AppServiceProvider extends ServiceProvider
         // Device manuals are larger than Livewire's default limit of 12 MB for uploads.
         config(['livewire.temporary_file_upload.rules' => ['required', 'file', 'max:'.(64 * 1024)]]);
 
-        //
+        // One per process: it remembers whether the tables of the index exist.
+        $this->app->singleton(DocumentIndex::class);
     }
 
     public function boot(): void

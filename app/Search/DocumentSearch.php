@@ -54,7 +54,7 @@ class DocumentSearch
                 sourceTitle: $source->title,
                 title: ($article !== null ? $article->title.' · ' : '').$hit->title.' · '.__('ark.search.pdf_page', ['page' => $hit->page]),
                 excerpt: SearchTerms::mark(Str::limit(Str::squish($hit->excerpt), 300, ' …'), $terms),
-                targetId: self::PREFIX.$hit->document_id.':'.$hit->page,
+                targetId: self::PREFIX.$hit->id,
                 // PDF viewers of browsers open the page named after the "#".
                 url: $url.'#page='.$hit->page,
                 language: $source->language,

@@ -212,8 +212,7 @@ class Assistant
 
         // A page of a PDF document: the text around the first search word.
         if (str_starts_with($hit->targetId, DocumentSearch::PREFIX)) {
-            [, $document, $page] = explode(':', $hit->targetId);
-            $body = $this->documents->page((int) $document, (int) $page);
+            $body = $this->documents->page((int) substr($hit->targetId, strlen(DocumentSearch::PREFIX)));
             $at = null;
 
             foreach ($terms as $term) {

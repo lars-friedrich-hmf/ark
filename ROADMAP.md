@@ -391,7 +391,28 @@ Geprüft:
 - KI mit echtem Modell: „Wie desinfiziere ich Wasser mit Chlor?“ wurde in sechs Schritten aus Seite 112 eines PDFs beantwortet, mit Beleg.
 - Dabei gefunden und behoben: Ein Namenskonflikt im Index ließ die ganze Suche mit einem Fehler enden. Die Suche fängt Fehler des Index jetzt ab und antwortet aus den Quellen selbst.
 
-Nicht geprüft: das App-Image mit `pdftotext` im Container (der Smoke-Test prüft ab jetzt, dass das Programm vorhanden ist), das NAS, Dauer und Platzbedarf bei großen Sammlungen (`zimgit-post-disaster`, Survivor Library), der Anteil gescannter Seiten dort, sehr große Archive (das Inhaltsverzeichnis von Wikipedia hat Millionen Einträge und wird ganz durchlaufen), der Sprung auf die Seite in Safari und Firefox und am Handy, die Spalte der Verwaltung als gesichtetes Bild, EPUB.
+Vom Nutzer am 23.12.2026 per Bildschirmfoto der Quellenliste gemeldet, Referenzinstallation, Einlesen nach dem Update am selben Tag (nicht selbst geprüft): Survivor Library 11.797 PDFs, 1.901.182 von 3.058.347 Seiten mit Text. Wikibooks en 293 PDFs (48.754 von 52.775), Wikibooks de 143 (11.241 von 11.732), Wikiversity de 3.497 (35.758 von 36.919), Wikiversity en 2.086 (40.710 von 48.641), Wikipedia en 37 (796 von 1.441), Wikipedia de 50 (2.662 von 5.380), Water Treatment Library 7 (303 von 314). Archive ohne PDF zeigen einen Strich. Damit läuft `pdftotext` im Container auf dem NAS. Dauer, Größe der Indexdatei und Tempo der Suche bei diesem Umfang sind nicht gemeldet.
+
+Nicht geprüft: Dauer und Größe der Indexdatei auf dem NAS, das Tempo der Suche bei rund zwei Millionen Seiten, Dauer und Platzbedarf bei großen Sammlungen (`zimgit-post-disaster`, Survivor Library), der Anteil gescannter Seiten dort, sehr große Archive (das Inhaltsverzeichnis von Wikipedia hat Millionen Einträge und wird ganz durchlaufen), der Sprung auf die Seite in Safari und Firefox und am Handy, die Spalte der Verwaltung als gesichtetes Bild, EPUB.
+
+### PDF-Suche: Tempo bei großen Sammlungen, PDFs aus Sammlungen im neuen Tab (23.12.2026)
+
+Anlass, vom Nutzer von der Referenzinstallation gemeldet: Indexdatei 8 GB. Die Suche nach „Water“ lief eine Minute und endete mit der Fehlerseite des DSM-Proxys. Eine KI-Frage brauchte 65 Sekunden. Ein Klick auf ein PDF in der Water Treatment Library endete mit `ERR_BLOCKED_BY_CLIENT`.
+
+Ursache Tempo: Der Index kannte die Quelle einer Seite nicht. Jede Abfrage ging durch die Treffer aller Quellen, zählte sie vollständig und sortierte sie. Nachgestellt mit einem künstlichen Index (1,5 Millionen Seiten, 20 Quellen, 3,6 GB, auf SSD): Zählen für die größte Quelle 7,9 Sekunden, für jede kleine rund 0,5 Sekunden.
+
+Umgesetzt: Jede Seite trägt ihre Quelle als eigenes Suchwort, der Index grenzt selbst ein. Gezählt wird je Quelle bis 5.000, nur bis dahin wird nach Güte sortiert. Statt Wortanfängen gelten englische Wortstämme (Wortanfänge waren im selben Versuch zehnmal langsamer). Ein Index der ersten Fassung wird nicht mehr durchsucht; der stündliche Befehl verwirft die Datei und liest alle Dokumente neu ein. Eine Umstellung durch Kopieren war gebaut und gemessen (2 Minuten 49 Sekunden am künstlichen Index), ist aber auf Wunsch des Nutzers wieder entfernt: Sie hätte dauerhaft Code für einen einmaligen Fall und eine doppelt so große Datei hinterlassen. Neuer Befehl `ark:search-timing` misst die Suche je Quelle.
+
+Ursache PDF: Die Sammlung öffnet ihre Dateien in einem neuen Tab. Der erbte die Abschottung der Archivseite, und darin startet der PDF-Betrachter des Browsers nicht. Auf der zweiten Adresse dürfen neue Tabs die Abschottung jetzt verlassen; HTML-Seiten bekommen sie mit ihrer eigenen Antwort wieder.
+
+Geprüft:
+
+- `php artisan test`: 144 Tests bestanden. Neu: Ein Index der ersten Fassung wird nicht durchsucht, vom Befehl verworfen und neu eingelesen, auch für eigene Artikel; Kopfzeile für neue Tabs nur auf der zweiten Adresse.
+- Künstlicher Index wie oben im neuen Format: Suche über alle 20 Quellen „water“ 0,2 Sekunden, „water filter“ 0,3 Sekunden (direkt in SQLite gemessen).
+- Lokal eine Indexdatei der ersten Fassung eingesetzt: Suche antwortet ohne PDF-Treffer, der Befehl verwirft die Datei und liest alle Quellen neu ein, danach liefert „chlorine“ wieder Seiten der Wasser-Sammlung und „water storage“ das Dokument am eigenen Artikel.
+- PDF-Klick im Headless-Browser (Brave) über die zweite Adresse: ohne die Änderung `ERR_BLOCKED_BY_CLIENT`, mit ihr öffnet der neue Tab das PDF.
+
+Nicht geprüft: Neuaufbau und Suchtempo auf dem NAS (Festplatten, 8 GB, über zwei Millionen Seiten), der Anteil von Kiwix an den 65 Sekunden der KI-Frage, der PDF-Klick in Safari und Firefox und ohne zweite Adresse. Deutsche Wortformen findet die PDF-Suche nicht mehr über den Wortanfang.
 
 ## Phase 4 · Erste öffentliche Version
 

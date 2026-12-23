@@ -6,6 +6,7 @@ use App\Kiwix\KiwixClient;
 use App\Kiwix\ZimDirectory;
 use App\Models\Source;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -30,6 +31,13 @@ class DocumentIndexer
         $source->forceFill(['pdf_status' => self::RUNNING])->save();
 
         try {
+            // The worker lives for an hour. Meanwhile the hourly command may have replaced an index of an earlier layout.
+            $this->index->reconnect();
+
+            if (! $this->index->isCurrent()) {
+                throw new RuntimeException('The document index has an earlier layout and has not been replaced yet.');
+            }
+
             $this->index->forgetSource($source->id);
             $counts = $source->isArchive() ? $this->archive($source) : $this->attachments($source);
         } catch (Throwable $e) {
