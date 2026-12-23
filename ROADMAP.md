@@ -367,7 +367,15 @@ Geprüft:
 - Auf dem Mac mit einem kleinen nachgestellten Modellserver (kein Sprachmodell): Antwort trifft im Browser Wort für Wort ein, Fundstellen kamen aus einem eigenen Artikel und einem echten Archiv über das lokale Kiwix.
 - Headless-Browser, gesichtete Bildschirmfotos: Antwortseite (1440 hell, 375 dunkel), Start mit Knopf (375 dunkel; 1440 hell mit ausgegrautem Knopf nach gestopptem Server), Fehlermeldung mit „Noch einmal versuchen“ (375 hell), Einstellungsseite (1440 hell). Kein waagerechter Überlauf, keine Konsolenfehler, alle Anfragen gingen an den lokalen ARK-Server.
 
-Nicht geprüft: ein echtes Sprachmodell (Qualität der Antworten, der Suchwörter und der Auswahl der Fundstellen ist damit offen), der Antwortstrom durch nginx im Container und durch den Reverse Proxy des NAS, das NAS, viele Quellen gleichzeitig (je Frage eine Suchanfrage pro Quelle), „Verbindung prüfen“ per Klick im Browser, Einstellungsseite bei 375 px als gesichtetes Bild, Antwort aus Modellwissen als gesichtetes Bild.
+Mit einem echten Modell auf dem Mac (MLX-Serve, Qwen3.8-27B in 4-bit, Nachdenken über das Zusatzfeld `{"enable_thinking": false}` abgeschaltet), lokale Entwicklungskopie mit acht Quellen, rund ein Dutzend Fragen:
+
+- Erste Fassung fiel durch: Beide Suchen finden nur Einträge, die alle Wörter enthalten (für Kiwix 3.8.2 am lokalen Archiv nachgeprüft). Der eigene Artikel „Trinkwasser sicher aufbewahren“ wurde mit den Suchwörtern „trinkwasser lagerung hygiene“ nicht gefunden, und das Modell beschrieb unpassende Fundstellen, statt zu antworten.
+- Behoben: Suchwörter werden vom Ende her weggelassen, bis eine Quelle genug Treffer liefert. Treffer, die nur ein Suchwort irgendwo im Text haben, werden verworfen. Eigene Artikel haben Vorrang. Die Anweisungen verbieten Sätze über die Fundstellen selbst.
+- Danach: „Was ist der Treibhauseffekt?“, „Wie lange halten Kartoffeln im Keller?“, „Wie schreibe ich eine for-Schleife in Bash?“ und „Wie hoch ist die Dosis von Ibuprofen für Erwachsene?“ wurden mit zutreffenden Belegen aus dem passenden deutschen oder englischen Archiv beantwortet, die Trinkwasserfrage mit dem eigenen Artikel. „Wie weit ist die Sonne von der Erde entfernt?“ kam aus Modellwissen ohne Beleg. Erstes Wort nach 1,5 bis 3 Sekunden, ganze Antwort nach 4 bis 21 Sekunden, das Laden des Modells beim ersten Mal rund 12 Sekunden.
+- Beobachtete Schwächen: In einem Lauf setzte das Modell eine Belegnummer hinter Allgemeinwissen. In einem anderen hängte es trotz Verbot den Satz an, die Fundstellen enthielten nichts dazu, und nannte ein falsches Datum. Bei der Trinkwasserfrage mischte es Aussagen aus einem nur am Rand passenden englischen Treffer ein.
+- Bildschirmfoto gesichtet: Antwort mit Codeblöcken bei 375 px hell, kein Überlauf.
+
+Nicht geprüft: der Antwortstrom durch nginx im Container und durch den Reverse Proxy des NAS, das NAS, viele Quellen gleichzeitig (je Frage eine Suchanfrage pro Quelle), „Verbindung prüfen“ per Klick im Browser, Einstellungsseite bei 375 px als gesichtetes Bild, Antwort aus Modellwissen als gesichtetes Bild.
 
 ## Phase 4 · Erste öffentliche Version
 

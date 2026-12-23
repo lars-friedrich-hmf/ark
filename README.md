@@ -508,7 +508,7 @@ Was wo liegt:
 
 ## 12. KI-Antworten (optional)
 
-**Status · Die Seite von ARK ist automatisch getestet (15 Tests) und auf dem Entwicklungsrechner mit einem nachgestellten Modellserver im Browser geprüft. 🚧 Noch nicht geprüft: ein echtes Sprachmodell, die Referenzinstallation und der Weg über den Reverse Proxy.**
+**Status · Die Seite von ARK ist automatisch getestet (15 Tests) und auf dem Entwicklungsrechner mit einem nachgestellten Modellserver im Browser geprüft. Mit einem echten Modell (MLX-Serve mit Qwen3.8-27B auf einem Mac) wurden dort rund ein Dutzend Fragen gestellt, die Ergebnisse stehen in der Roadmap. 🚧 Noch nicht geprüft: die Referenzinstallation und der Weg über den Reverse Proxy.**
 
 ARK kann Fragen an ein Sprachmodell weitergeben, das auf einem anderen Gerät in deinem Netz läuft, zum Beispiel auf einem Mac mit MLX oder Ollama. ARK selbst enthält kein Modell und lädt keines herunter. Ohne diese Einrichtung ändert sich nichts: Der Knopf erscheint dann gar nicht.
 
@@ -542,7 +542,7 @@ ARK kann Fragen an ein Sprachmodell weitergeben, das auf einem anderen Gerät in
 - **Antwort bricht nach etwa einer Minute ohne Text ab** · 🚧 Vermutung, nicht geprüft: Ein Reverse Proxy vor ARK beendet Verbindungen, auf denen eine Minute lang nichts kommt. Das kann passieren, wenn das Modell erst geladen werden muss. Noch einmal versuchen, oder im Reverse Proxy das Zeitlimit erhöhen.
 - **Antwort beginnt erst nach langer Pause** · Manche Modelle denken zuerst nach. ARK blendet das aus, die Wartezeit bleibt. Abhilfe je nach Server über „Zusätzliche Felder der Anfrage“.
 
-Grenzen: Jede Frage steht für sich, es gibt keinen Gesprächsverlauf. Archive ohne Volltextindex liefern keine Fundstellen. Höchstens zehn Fragen pro Minute je Gerät. Antworten können Fehler enthalten.
+Grenzen: Jede Frage steht für sich, es gibt keinen Gesprächsverlauf. Archive ohne Volltextindex liefern keine Fundstellen. Der Inhalt von PDF-Dateien in Archiven und an eigenen Artikeln wird nicht durchsucht, weder von der Suche noch von der KI. Höchstens zehn Fragen pro Minute je Gerät. Antworten können Fehler enthalten.
 
 ## Checkliste
 

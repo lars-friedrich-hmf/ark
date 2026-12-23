@@ -81,6 +81,7 @@ Alpine.data('aiAnswer', (url) => ({
         const escape = (value) => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
         const known = new Map(this.sources.map((source) => [source.number, source]));
         const inline = (value) => escape(value)
+            .replace(/`([^`]+)`/g, '<code>$1</code>')
             .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
             // A number without a passage behind it is dropped, together with the space before it.
             .replace(/\s*\[(\d+)\]/g, (whole, number) => {
@@ -96,7 +97,20 @@ Alpine.data('aiAnswer', (url) => ({
             list = null;
         };
 
+        let code = null;
+
         for (const raw of this.text.split('\n')) {
+            // A fenced block is shown as written. While the answer is still arriving it may be open.
+            if (raw.trim().startsWith('```')) {
+                html += code === null ? '' : `<pre><code>${escape(code.join('\n'))}</code></pre>`;
+                code = code === null ? [] : null;
+                continue;
+            }
+            if (code !== null) {
+                code.push(raw.replace(/^ {1,3}/, ''));
+                continue;
+            }
+
             const line = raw.trim().replace(/^#{1,6}\s+/, '');
             const item = line.match(/^(?:[-*•]|(\d+)[.)])\s+(.*)$/);
 
@@ -104,7 +118,8 @@ Alpine.data('aiAnswer', (url) => ({
                 const kind = item[1] ? 'ol' : 'ul';
                 if (list !== kind) {
                     close();
-                    html += `<${kind}>`;
+                    // A list interrupted by a code block goes on with its own number.
+                    html += item[1] ? `<ol start="${Number(item[1])}">` : '<ul>';
                     list = kind;
                 }
                 html += `<li>${inline(item[2])}</li>`;
@@ -115,7 +130,7 @@ Alpine.data('aiAnswer', (url) => ({
         }
         close();
 
-        return html;
+        return html + (code === null ? '' : `<pre><code>${escape(code.join('\n'))}</code></pre>`);
     },
 }));
 

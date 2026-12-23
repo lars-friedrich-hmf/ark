@@ -500,6 +500,27 @@
         margin-top: 0.3rem;
     }
 
+    .ai-text code {
+        padding: 0.1em 0.35em;
+        border-radius: 0.35rem;
+        background: var(--ark-soft);
+        font-family: var(--font-mono);
+        font-size: 0.88em;
+    }
+
+    .ai-text pre {
+        padding: 0.9rem 1rem;
+        border-radius: 0.8rem;
+        background: var(--ark-soft);
+        overflow-x: auto;
+        line-height: 1.5;
+    }
+
+    .ai-text pre code {
+        padding: 0;
+        background: none;
+    }
+
     /* A source number, in the text and in the list below it. */
     .cite {
         display: inline-flex;
