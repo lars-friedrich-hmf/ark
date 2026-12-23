@@ -52,6 +52,11 @@ return [
     'zim_path' => rtrim((string) env('ARK_ZIM_DIR', storage_path('app/zim')), '/'),
 
     /*
+    | Program that reads the text of PDF documents for the search (poppler-utils). Part of the image.
+    */
+    'pdftotext' => (string) env('ARK_PDFTOTEXT', 'pdftotext'),
+
+    /*
     | Folder for the daily copies of database and application key ("ark:backup").
     */
     'backup_path' => rtrim((string) env('ARK_BACKUP_DIR', storage_path('app/backups')), '/'),

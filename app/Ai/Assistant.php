@@ -2,9 +2,11 @@
 
 namespace App\Ai;
 
+use App\Documents\DocumentIndex;
 use App\Kiwix\KiwixClient;
 use App\Models\Article;
 use App\Models\Source;
+use App\Search\DocumentSearch;
 use App\Search\SearchResult;
 use App\Search\SearchService;
 use App\Search\SearchTerms;
@@ -37,7 +39,7 @@ class Assistant
         'the', 'a', 'of', 'is', 'are', 'how', 'what', 'who', 'where', 'when', 'why', 'which', 'to', 'for', 'and', 'or', 'do', 'does',
     ];
 
-    public function __construct(private AiClient $client, private SearchService $search, private KiwixClient $kiwix) {}
+    public function __construct(private AiClient $client, private SearchService $search, private KiwixClient $kiwix, private DocumentIndex $documents) {}
 
     /**
      * Search words for the question, one set per language. The model translates and shortens;
@@ -207,6 +209,20 @@ class Assistant
     private function text(Source $source, SearchResult $hit, array $terms): string
     {
         $excerpt = Str::squish(html_entity_decode(strip_tags((string) $hit->excerpt)));
+
+        // A page of a PDF document: the text around the first search word.
+        if (str_starts_with($hit->targetId, DocumentSearch::PREFIX)) {
+            [, $document, $page] = explode(':', $hit->targetId);
+            $body = $this->documents->page((int) $document, (int) $page);
+            $at = null;
+
+            foreach ($terms as $term) {
+                $found = mb_stripos($body, $term);
+                $at = $found !== false && ($at === null || $found < $at) ? $found : $at;
+            }
+
+            return trim(mb_substr($body, max(0, ($at ?? 0) - 300), self::PASSAGE_LENGTH)) ?: $excerpt;
+        }
 
         if (! $source->isArchive()) {
             $article = Article::query()->visibleToReaders()->where('source_id', $source->id)->where('slug', $hit->targetId)->first();

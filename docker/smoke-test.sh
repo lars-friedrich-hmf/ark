@@ -130,6 +130,10 @@ wait_for_http
 expect_body "${BASE}/" "Noch keine Inhalte freigegeben."
 expect_body "${BASE}/" "Wissen durchsuchen"
 
+# The program that reads the text of PDF documents for the search is part of the image.
+dc exec -T app sh -c 'command -v pdftotext >/dev/null' || die "pdftotext fehlt im App-Image"
+ok "pdftotext ist im App-Image vorhanden"
+
 if [ -n "${ARK_VERSION:-}" ]; then
     step "Versionsangabe im Image"
     [ "$(dc exec -T app printenv ARK_VERSION | tr -d '[:space:]')" = "${ARK_VERSION}" ] || die "Das Image kennt seine Version nicht"

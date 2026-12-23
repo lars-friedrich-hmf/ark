@@ -125,7 +125,9 @@ class AiTest extends TestCase
         $this->get('/ki')->assertRedirect(route('search'));
         $this->get('/ki?q=Wie+lagere+ich+Kartoffeln%3F')->assertOk()
             ->assertSee('Wie lagere ich Kartoffeln?')
-            ->assertSee('ki\/antwort?q=', false);
+            ->assertSee('ki\/antwort?q=', false)
+            // Passages open in a new tab, so the answer stays where it is.
+            ->assertSee('target="_blank" rel="noopener"', false);
     }
 
     public function test_answer_is_streamed_with_passages_from_released_sources(): void

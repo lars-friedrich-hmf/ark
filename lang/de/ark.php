@@ -34,6 +34,7 @@ return [
         'next' => 'Nächste Seite',
         'page_of' => 'Seite :current von :last',
         'pagination' => 'Trefferseiten',
+        'pdf_page' => 'Seite :page',
         'all_in_source' => 'Alle :count Treffer in „:source“ anzeigen',
     ],
     'ai' => [
@@ -49,6 +50,7 @@ return [
         'failed_limit' => 'Zu viele Fragen in kurzer Zeit. Versuche es in einer Minute noch einmal.',
         'retry' => 'Noch einmal versuchen',
         'sources' => 'Fundstellen in deinen Quellen',
+        'new_tab' => 'öffnet in neuem Tab',
         'unsourced' => 'Diese Antwort stammt aus dem Wissen des Modells. In deinen Quellen gibt es dafür keinen Beleg.',
         'caution' => 'Antworten der KI können Fehler enthalten. Prüfe Wichtiges in den Fundstellen.',
         'to_search' => 'Treffer der Suche zu dieser Frage ansehen',
@@ -113,6 +115,16 @@ return [
         'fr' => 'Französisch',
     ],
     'admin' => [
+        'pdf_search' => 'PDF-Suche',
+        'pdf_none' => '–',
+        'pdf_queued' => 'vorgemerkt',
+        'pdf_running' => 'wird eingelesen',
+        'pdf_failed' => 'fehlgeschlagen',
+        'pdf_done' => '{1} :count PDF · :text von :pages Seiten mit Text|[2,*] :count PDFs · :text von :pages Seiten mit Text',
+        'pdf_index' => 'PDF-Texte einlesen',
+        'pdf_index_selected' => 'PDF-Texte der Ausgewählten einlesen',
+        'pdf_index_hint' => 'Liest den Text aller PDF-Dokumente der Quelle für die Suche ein. Das läuft im Hintergrund und kann bei großen Sammlungen lange dauern. Seiten, die nur aus einem Bild bestehen, bleiben ohne Text.',
+        'pdf_index_started' => 'Vorgemerkt. Der Fortschritt steht in der Spalte „PDF-Suche“.',
         'ai' => [
             'nav' => 'KI',
             'title' => 'KI-Anbindung',

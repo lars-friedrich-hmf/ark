@@ -438,6 +438,17 @@ So fügst du ein Wissensarchiv von Hand hinzu (Weg B):
 
 Geprüft auf dem Entwicklungsrechner mit je einem kleinen Archiv: DevDocs, Stack Exchange, NHS Medicines, Open Textbook Library, PhET und einer PDF-Sammlung (`zimgit-water`), einschließlich Anzeige einer PDF-Datei im Rahmen. Im Container ist die zweite Adresse automatisch getestet, auf dem NAS 🚧 noch nicht. Nicht geprüft sind Karten (`maps_…`), Videos und sehr große Dateien.
 
+**Suche in PDF-Dokumenten.** Kiwix durchsucht bei PDF-Sammlungen nur die Übersichtsseite, nicht die Dateien. ARK liest deshalb den Text der PDF-Dateien selbst ein, aus Archiven und aus den Dokumenten an eigenen Artikeln. Ein Treffer ist eine Seite: Er nennt Datei und Seitenzahl und öffnet das PDF an dieser Seite. Die KI (Kapitel 12) bekommt dieselben Seiten als Fundstellen.
+
+- **Wann eingelesen wird** · Von selbst, im Hintergrund über den Dienst `worker`: jede Stunde alle Archive, die neu sind oder eine neuere Fassung haben, und sofort, wenn sich die Dokumente eines Artikels ändern. Von Hand: Verwaltung → „Quellen“ → Quellen auswählen → „PDF-Texte der Ausgewählten einlesen“. Per Befehl, sofort und mit Ausgabe je Archiv: `docker compose exec app php artisan ark:index-documents --now` (mit `--all` auch bereits eingelesene).
+- **Erfolgssignal** · In der Liste der Quellen steht in der Spalte „PDF-Suche“ zum Beispiel „7 PDFs · 303 von 314 Seiten mit Text“. Ein Strich bedeutet: keine PDF-Dateien in dieser Quelle.
+- **Seiten ohne Text** · Gescannte Seiten sind nur ein Bild. Sie werden mitgezählt, aber nicht gefunden. Eine Texterkennung gibt es nicht. Ist der Anteil „mit Text“ klein, ist die Sammlung über die Suche kaum erschließbar.
+- **Was gefunden wird** · Seiten, auf denen alle Suchwörter vorkommen, auch als Wortanfang („filter“ findet „filters“). Es wird nicht übersetzt: Englische Dokumente brauchen englische Suchwörter. Tabellen und mehrspaltige Seiten können durcheinander ankommen, Zeichnungen gar nicht.
+- **Wo der Text liegt** · In `runtime/database/documents.sqlite`. Die Datei enthält nur Kopien und lässt sich jederzeit neu aufbauen. Sie ist nicht Teil der täglichen Sicherung.
+- **„fehlgeschlagen“ in der Spalte** · Das Programm zum Auslesen fehlt oder Kiwix war nicht erreichbar. Näheres steht im Protokoll von `worker`. Danach erneut von Hand anstoßen.
+
+Geprüft auf dem Entwicklungsrechner: sieben Archive in 1,6 Sekunden eingelesen, darunter eine PDF-Sammlung mit 7 Dateien und 314 Seiten und ein Lehrbuch mit 516 Seiten, dazu ein Dokument an einem eigenen Artikel. 🚧 Nicht geprüft: das Einlesen im Container und auf dem NAS, große Sammlungen, Dauer und Speicherbedarf dort.
+
 **Dokumente an eigenen Artikeln.** Im Formular eines Artikels lassen sich unter „Dokumente (PDF)“ bis zu 20 PDF-Dateien mit je höchstens 60 MB anhängen, zum Beispiel die Anleitung eines Geräts. Leser finden sie unter dem Artikel, sobald er freigegeben ist. Die Suche findet den Dateinamen, nicht den Inhalt der Datei. Die Dateien liegen in `runtime/database/attachments`.
 
 Ein Archiv entfernen: zuerst in der Verwaltung zurückziehen, dann die Datei löschen.
@@ -483,6 +494,7 @@ Was wo liegt:
 |---|---|---|
 | `runtime/database` | Datenbank mit Artikeln, Konten und Freigaben, dazu der Schlüssel `app.key` | Ja, immer beides zusammen |
 | `runtime/database/backups` | Tägliche Kopien von Datenbank und Schlüssel, die letzten sieben | Ja, das ist der Ordner für deine Sicherung |
+| `runtime/database/documents.sqlite` | Text der PDF-Dokumente für die Suche | Nein, wird neu eingelesen |
 | `runtime/database/attachments` | PDF-Dokumente, die an eigenen Artikeln hängen | Ja. Sie sind nicht Teil der täglichen Datenbankkopie |
 | `runtime/storage` | Zwischenspeicher | Nein, wird neu erzeugt |
 | `runtime/logs` | Protokolle | Nach Bedarf |
@@ -543,7 +555,7 @@ ARK kann Fragen an ein Sprachmodell weitergeben, das auf einem anderen Gerät in
 - **Antwort bricht nach etwa einer Minute ohne Text ab** · 🚧 Vermutung, nicht geprüft: Ein Reverse Proxy vor ARK beendet Verbindungen, auf denen eine Minute lang nichts kommt. Das kann passieren, wenn das Modell erst geladen werden muss. Noch einmal versuchen, oder im Reverse Proxy das Zeitlimit erhöhen.
 - **Antwort beginnt erst nach langer Pause** · Manche Modelle denken zuerst nach. ARK blendet das aus, die Wartezeit bleibt. Abhilfe je nach Server über „Zusätzliche Felder der Anfrage“.
 
-Grenzen: Jede Frage steht für sich, es gibt keinen Gesprächsverlauf. Archive ohne Volltextindex liefern keine Fundstellen. Der Inhalt von PDF-Dateien in Archiven und an eigenen Artikeln wird nicht durchsucht, weder von der Suche noch von der KI. Höchstens zehn Fragen pro Minute je Gerät. Antworten können Fehler enthalten.
+Grenzen: Jede Frage steht für sich, es gibt keinen Gesprächsverlauf. Archive ohne Volltextindex liefern keine Fundstellen. PDF-Dateien in Archiven und an eigenen Artikeln werden durchsucht, sobald ihr Text eingelesen ist (Kapitel 9, „Suche in PDF-Dokumenten“). Gescannte Seiten ohne Text bleiben außen vor. Höchstens zehn Fragen pro Minute je Gerät. Antworten können Fehler enthalten.
 
 ## Checkliste
 

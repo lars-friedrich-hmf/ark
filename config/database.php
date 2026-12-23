@@ -44,6 +44,19 @@ return [
             'transaction_mode' => 'DEFERRED',
         ],
 
+        // Text of PDF documents for the search. A file of its own: it can be rebuilt at any time
+        // and would only bloat the daily copies of the main database.
+        'documents' => [
+            'driver' => 'sqlite',
+            'database' => env('ARK_DOCUMENT_INDEX', database_path('documents.sqlite')),
+            'prefix' => '',
+            'foreign_key_constraints' => false,
+            'busy_timeout' => 5000,
+            'journal_mode' => env('ARK_DOCUMENT_INDEX') === ':memory:' ? null : 'wal',
+            'synchronous' => null,
+            'transaction_mode' => 'DEFERRED',
+        ],
+
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),

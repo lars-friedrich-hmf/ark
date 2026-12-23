@@ -87,7 +87,7 @@ Alpine.data('aiAnswer', (url) => ({
             .replace(/\s*\[(\d+)\]/g, (whole, number) => {
                 const source = known.get(Number(number));
 
-                return source ? ` <a class="cite" href="${escape(source.url)}" title="${escape(source.title)}">${number}</a>` : '';
+                return source ? ` <a class="cite" href="${escape(source.url)}" target="_blank" rel="noopener" title="${escape(source.title)}">${number}</a>` : '';
             });
 
         let html = '';

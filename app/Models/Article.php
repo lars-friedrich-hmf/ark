@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Jobs\IndexDocuments;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -33,6 +34,18 @@ class Article extends Model
             Storage::disk('attachments')->delete(array_diff((array) $article->getOriginal('attachments'), (array) $article->attachments));
         });
         static::deleted(fn (Article $article) => Storage::disk('attachments')->delete((array) $article->attachments));
+
+        // The text of attached documents is searchable. Read it again whenever the attachments change.
+        static::saved(function (Article $article): void {
+            if ($article->wasChanged('attachments') || ($article->wasRecentlyCreated && $article->attachments) || $article->wasChanged('source_id')) {
+                Source::whereIn('id', array_filter([$article->source_id, $article->getOriginal('source_id')]))->get()->each(IndexDocuments::request(...));
+            }
+        });
+        static::deleted(function (Article $article): void {
+            if ($article->attachments && $article->source) {
+                IndexDocuments::request($article->source);
+            }
+        });
 
         static::saving(function (Article $article): void {
             $article->search_text = self::normalize(

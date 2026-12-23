@@ -4,7 +4,9 @@
 
 FROM php:8.4-fpm-alpine AS base
 COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
+# poppler-utils brings pdftotext, which reads the text of PDF documents for the search.
 RUN install-php-extensions intl zip opcache pcntl \
+    && apk add --no-cache poppler-utils \
     && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY docker/php/ark.ini /usr/local/etc/php/conf.d/zz-ark.ini
 WORKDIR /var/www/html
@@ -43,6 +45,7 @@ ENV APP_ENV=production \
     DB_DATABASE=/data/database/database.sqlite \
     ARK_BACKUP_DIR=/data/database/backups \
     ARK_ATTACHMENT_DIR=/data/database/attachments \
+    ARK_DOCUMENT_INDEX=/data/database/documents.sqlite \
     APP_SERVICES_CACHE=/var/www/html/storage/framework/services.php \
     APP_PACKAGES_CACHE=/var/www/html/storage/framework/packages.php \
     APP_CONFIG_CACHE=/var/www/html/storage/framework/config.php \

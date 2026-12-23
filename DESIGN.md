@@ -51,7 +51,7 @@ Alle drei sind Teil des Asset-Builds und werden vom eigenen Server ausgeliefert.
 
 **Start** · Die Überschrift „Wissen, das bleibt.“, direkt darunter die große Suche und die Themen. Danach Schnellzugriffe und Wissensarchive als Karten. Kein erklärender Text über oder unter der Überschrift. Speicherdiagramme und Warteschlangen gehören in die Verwaltung.
 
-**KI-Antwort** · Neben „Suchen“ ein zweiter, heller Knopf „KI befragen“ mit Stern. Er ist grau, solange das Modell nicht antwortet, und fehlt ganz, wenn keine KI eingerichtet ist. Auf dem Handy stehen beide Knöpfe unter dem Eingabefeld. Die Antwort steht in einer Karte mit Akzentrand, Belege als kleine Nummern im Text und als Liste darunter. Ohne Beleg steht ein Hinweis, dass die Antwort aus dem Wissen des Modells stammt.
+**KI-Antwort** · Neben „Suchen“ ein zweiter, heller Knopf „KI befragen“ mit Stern. Er ist grau, solange das Modell nicht antwortet, und fehlt ganz, wenn keine KI eingerichtet ist. Auf dem Handy stehen beide Knöpfe unter dem Eingabefeld. Die Antwort steht in einer Karte mit Akzentrand, Belege als kleine Nummern im Text und als Liste darunter, beide öffnen die Fundstelle in einem neuen Tab, damit die Antwort stehen bleibt. Ohne Beleg steht ein Hinweis, dass die Antwort aus dem Wissen des Modells stammt.
 
 **Suche** · Suchtext bleibt oben stehen. Filter nach Quelle und Sprache darunter. Treffer je Quelle gruppiert, mit Monogramm, Anzahl, markiertem Textausschnitt und Stand. Fehlende Quelle und null Treffer getrennt behandeln.
 

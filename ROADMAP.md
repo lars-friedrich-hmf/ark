@@ -377,6 +377,22 @@ Mit einem echten Modell auf dem Mac (MLX-Serve, Qwen3.8-27B in 4-bit, Nachdenken
 
 Nicht geprüft: der Antwortstrom durch nginx im Container und durch den Reverse Proxy des NAS, das NAS, viele Quellen gleichzeitig (je Frage eine Suchanfrage pro Quelle), „Verbindung prüfen“ per Klick im Browser, Einstellungsseite bei 375 px als gesichtetes Bild, Antwort aus Modellwissen als gesichtetes Bild.
 
+### Suche in PDF-Dokumenten (23.12.2026)
+
+Anlass: Kiwix durchsucht bei PDF-Sammlungen nur die Übersichtsseite (am lokalen Archiv `zimgit-water` nachgeprüft: null Treffer für Begriffe aus den Dateien). Damit fehlten der Suche und der KI genau die Handbücher.
+
+Umgesetzt: ARK liest das Inhaltsverzeichnis einer ZIM-Datei selbst (kein Zusatzwerkzeug), holt jede PDF-Datei über Kiwix, liest den Text je Seite mit `pdftotext` (poppler-utils, neu im App-Image) und legt ihn in einen Volltextindex in einer eigenen Datei `documents.sqlite` (SQLite FTS5). Dasselbe für Dokumente an eigenen Artikeln. Treffer erscheinen in der Suche hinter den Einträgen der Quelle, mit Datei, Seitenzahl und Sprung auf die Seite, und gehen als Fundstellen an die KI. Einlesen stündlich für neue und aktualisierte Archive, sofort bei geänderten Dokumenten eines Artikels, von Hand über eine Sammelaktion und per Befehl `ark:index-documents`. Die Liste der Quellen zeigt je Quelle Zahl der PDFs und den Anteil der Seiten mit Text.
+
+Geprüft:
+
+- `php artisan test`: 143 Tests bestanden, davon 10 neu: Inhaltsverzeichnis einer nachgebauten ZIM-Datei, Abweisen einer Datei, die kein Archiv ist, Treffer mit Seitenzahl und Adresse, alle Wörter nötig, Wortanfang genügt, Sprachfilter, erneutes Einlesen ohne Dopplung, nicht freigegebenes Archiv und nicht freigegebener Artikel ohne Treffer, entferntes Dokument ohne Treffer, Suche trotz unbrauchbarem Index, fehlendes Programm als Fehlschlag, Befehl merkt nur fällige Archive vor, Spalte und Sammelaktion der Verwaltung, Seite als Fundstelle der KI, `pdftotext` an einer echten zweiseitigen PDF-Datei (läuft nur, wo das Programm vorhanden ist).
+- Auf dem Mac mit echten Archiven: sieben Archive in 1,6 Sekunden eingelesen. `zimgit-water`: 7 PDFs, 314 Seiten, 303 mit Text. Open Textbook Library (sl): 1 PDF, 516 Seiten, 515 mit Text. Die übrigen fünf ohne PDF. Dokument am eigenen Artikel: 4 Seiten, 3 mit Text. Indexdatei 2,7 MB.
+- Suche „chlorine“ im Wasser-Archiv: 52 Treffer mit Seitenzahl, das verlinkte PDF kommt über die zweite Adresse. „water storage“ über alle Quellen: das Dokument am eigenen Artikel erscheint als Treffer.
+- KI mit echtem Modell: „Wie desinfiziere ich Wasser mit Chlor?“ wurde in sechs Schritten aus Seite 112 eines PDFs beantwortet, mit Beleg.
+- Dabei gefunden und behoben: Ein Namenskonflikt im Index ließ die ganze Suche mit einem Fehler enden. Die Suche fängt Fehler des Index jetzt ab und antwortet aus den Quellen selbst.
+
+Nicht geprüft: das App-Image mit `pdftotext` im Container (der Smoke-Test prüft ab jetzt, dass das Programm vorhanden ist), das NAS, Dauer und Platzbedarf bei großen Sammlungen (`zimgit-post-disaster`, Survivor Library), der Anteil gescannter Seiten dort, sehr große Archive (das Inhaltsverzeichnis von Wikipedia hat Millionen Einträge und wird ganz durchlaufen), der Sprung auf die Seite in Safari und Firefox und am Handy, die Spalte der Verwaltung als gesichtetes Bild, EPUB.
+
 ## Phase 4 · Erste öffentliche Version
 
 - [ ] Frische Installation in leerer Umgebung ausschließlich nach README. Jeden manuellen Zusatzschritt nachtragen. Teststatus für DSM und generische Docker-Installation separat ausweisen.
@@ -388,7 +404,7 @@ Nicht geprüft: der Antwortstrom durch nginx im Container und durch den Reverse 
 
 ## Danach
 
-- [ ] PDF und EPUB, Textsuche mit Fundstellen, getrennte private Bibliothek mit Tests für Rechte und Suchindizes.
+- [ ] PDF und EPUB, Textsuche mit Fundstellen (PDF-Textsuche umgesetzt, siehe „Suche in PDF-Dokumenten“; offen: EPUB, Texterkennung für gescannte Seiten), getrennte private Bibliothek mit Tests für Rechte und Suchindizes.
 - [ ] Lokale Karten einschließlich Test ohne externe Ressourcen und mit fehlender Standortfreigabe.
 - [ ] Optionaler MLX-Chat mit sichtbaren Fundstellen und Timeout-Test bei ausgeschaltetem Mac.
   - Die Seite von ARK ist umgesetzt, als einzelne Frage mit Antwort statt als Gespräch (siehe „KI-Antworten über ein Sprachmodell im Netz“). Offen: echtes Modell, NAS, ausgeschalteter Mac.

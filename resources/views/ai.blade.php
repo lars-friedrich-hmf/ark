@@ -35,9 +35,10 @@
                 <ol class="ai-sources mt-2">
                     <template x-for="source in cited" :key="source.number">
                         <li>
-                            <a :href="source.url" :id="'fundstelle-' + source.number">
+                            {{-- A new tab, so the answer stays where it is. --}}
+                            <a :href="source.url" :id="'fundstelle-' + source.number" target="_blank" rel="noopener">
                                 <span class="cite" x-text="source.number"></span>
-                                <span><span class="font-semibold" x-text="source.title"></span> <span class="meta" x-text="'· ' + source.source"></span></span>
+                                <span><span class="font-semibold" x-text="source.title"></span> <span class="meta" x-text="'· ' + source.source"></span><span class="sr-only"> ({{ __('ark.ai.new_tab') }})</span></span>
                             </a>
                         </li>
                     </template>

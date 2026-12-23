@@ -2,10 +2,13 @@
 
 namespace App\Filament\Resources\Sources\Tables;
 
+use App\Documents\DocumentIndexer;
+use App\Jobs\IndexDocuments;
 use App\Models\Source;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\EditAction;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -37,6 +40,17 @@ class SourcesTable
                     ->label(__('ark.admin.last_verified_at'))
                     ->dateTime('d.m.Y H:i')
                     ->placeholder('–'),
+                TextColumn::make('pdf_status')
+                    ->label(__('ark.admin.pdf_search'))
+                    ->placeholder(__('ark.admin.pdf_none'))
+                    ->formatStateUsing(fn (string $state, Source $record): string => $state === DocumentIndexer::DONE
+                        ? ($record->pdf_documents === 0 ? __('ark.admin.pdf_none') : trans_choice('ark.admin.pdf_done', $record->pdf_documents, [
+                            'count' => number_format($record->pdf_documents, 0, ',', '.'),
+                            'text' => number_format($record->pdf_text_pages, 0, ',', '.'),
+                            'pages' => number_format($record->pdf_pages, 0, ',', '.'),
+                        ]))
+                        : __('ark.admin.pdf_'.$state))
+                    ->toggleable(),
                 IconColumn::make('auto_update')
                     ->label(__('ark.admin.auto_update_short'))
                     ->boolean()
@@ -72,6 +86,15 @@ class SourcesTable
                     ->requiresConfirmation()
                     ->deselectRecordsAfterCompletion()
                     ->action(fn (Collection $records) => $records->each->update(['is_published' => false])),
+                BulkAction::make('indexDocuments')
+                    ->label(__('ark.admin.pdf_index_selected'))
+                    ->modalDescription(__('ark.admin.pdf_index_hint'))
+                    ->requiresConfirmation()
+                    ->deselectRecordsAfterCompletion()
+                    ->action(function (Collection $records): void {
+                        $records->each(IndexDocuments::request(...));
+                        Notification::make()->success()->title(__('ark.admin.pdf_index_started'))->send();
+                    }),
                 // Only archives can update themselves. Own sources in the selection stay untouched.
                 BulkAction::make('enableAutoUpdate')
                     ->label(__('ark.admin.auto_update_selected'))
