@@ -8,7 +8,7 @@ use App\Models\Source;
 use Illuminate\Support\Str;
 
 /**
- * Searches one archive through Kiwix. ZIM content is never copied into ARK's database.
+ * Searches archives through Kiwix. ZIM content is never copied into ARK's database.
  * If Kiwix does not answer in time the source is reported as unavailable and the
  * other sources are still searched.
  */
@@ -30,6 +30,46 @@ class KiwixSearch implements SearchProvider
             return new SourceResults($source, 0, [], unavailable: true);
         }
 
+        return $this->results($source, $found, $terms);
+    }
+
+    /**
+     * The same for several archives side by side, each with a query of its own.
+     *
+     * @param  iterable<Source>  $sources
+     * @param  array<int, string>  $queries  by source id
+     * @return array<int, SourceResults> by source id
+     */
+    public function searchMany(iterable $sources, array $queries, ?string $language, int $page, int $perPage): array
+    {
+        $results = $searches = $terms = $asked = [];
+
+        foreach ($sources as $source) {
+            $terms[$source->id] = SearchTerms::from($queries[$source->id] ?? '');
+
+            if ($terms[$source->id] === [] || ($language !== null && $language !== $source->language)) {
+                $results[$source->id] = new SourceResults($source, 0, []);
+            } else {
+                $asked[$source->id] = $source;
+                $searches[$source->id] = ['book' => (string) $source->book, 'pattern' => implode(' ', $terms[$source->id])];
+            }
+        }
+
+        foreach ($this->kiwix->searchMany($searches, ($page - 1) * $perPage, $perPage) as $id => $found) {
+            $results[$id] = $found === null
+                ? new SourceResults($asked[$id], 0, [], unavailable: true)
+                : $this->results($asked[$id], $found, $terms[$id]);
+        }
+
+        return $results;
+    }
+
+    /**
+     * @param  array{total: int, items: list<array{title: string, path: string, excerpt: string}>}  $found
+     * @param  list<string>  $terms
+     */
+    private function results(Source $source, array $found, array $terms): SourceResults
+    {
         return new SourceResults($source, $found['total'], array_map(fn (array $item) => new SearchResult(
             sourceId: $source->id,
             sourceTitle: $source->title,

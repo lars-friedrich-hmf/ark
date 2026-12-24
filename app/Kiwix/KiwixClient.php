@@ -4,6 +4,7 @@ namespace App\Kiwix;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Psr\Http\Message\StreamInterface;
@@ -76,6 +77,57 @@ class KiwixClient
             'pageLength' => $length,
         ], allowed: [200, 400, 404]);
 
+        return $this->found($response, $book);
+    }
+
+    /**
+     * Several searches at once. A slow disk answers one archive after the other in about the time
+     * the slowest ones take together, so a few run side by side. More would only crowd out readers.
+     *
+     * @param  array<int|string, array{book: string, pattern: string}>  $searches
+     * @return array<int|string, array{total: int, items: list<array{title: string, path: string, excerpt: string}>}|null> null: no usable answer
+     */
+    public function searchMany(array $searches, int $start, int $length): array
+    {
+        if ($searches === []) {
+            return [];
+        }
+
+        if (! $this->isConfigured()) {
+            return array_map(fn () => null, $searches);
+        }
+
+        $responses = Http::pool(fn (Pool $pool) => array_map(
+            fn (array $search, int|string $key) => $pool->as((string) $key)
+                ->timeout(config('ark.kiwix.timeout'))->connectTimeout(2)->withoutRedirecting()
+                ->get(config('ark.kiwix.url').'/search', [
+                    'books.name' => $search['book'], 'pattern' => $search['pattern'], 'format' => 'xml', 'start' => $start, 'pageLength' => $length,
+                ]),
+            $searches, array_keys($searches),
+        ), max(1, (int) config('ark.kiwix.concurrency')));
+
+        $found = [];
+
+        foreach ($searches as $key => $search) {
+            $response = $responses[(string) $key] ?? null;
+
+            try {
+                $found[$key] = $response instanceof Response && in_array($response->status(), [200, 400, 404], true)
+                    ? $this->found($response, $search['book'])
+                    : null;
+            } catch (KiwixUnavailable) {
+                $found[$key] = null;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @return array{total: int, items: list<array{title: string, path: string, excerpt: string}>}
+     */
+    private function found(Response $response, string $book): array
+    {
         // Archives without a full-text index cannot be searched. That is not an outage.
         if ($response->status() !== 200) {
             return ['total' => 0, 'items' => []];

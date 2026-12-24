@@ -25,9 +25,13 @@ class IndexDocuments extends Command
             Source::query()->update(['pdf_status' => null, 'pdf_indexed_book' => null, 'pdf_documents' => 0, 'pdf_pages' => 0, 'pdf_text_pages' => 0]);
         }
 
-        // An archive is due when it has never been read or when Kiwix serves a newer version of it.
+        // An archive is due when it has never been read, when Kiwix serves a newer version of it, or when the
+        // index has lost its documents, for instance because the file was deleted by hand.
+        $indexed = $index->db()->table('documents')->distinct()->pluck('source_id')->flip();
+        $lost = fn (Source $source) => $source->pdf_documents > 0 && ! $indexed->has($source->id);
+
         $sources = Source::query()->where('type', Source::TYPE_ZIM)->whereNotNull('book')->get()
-            ->filter(fn (Source $source) => $this->option('all') || ($source->pdf_indexed_book !== $source->book
+            ->filter(fn (Source $source) => $this->option('all') || (($source->pdf_indexed_book !== $source->book || $lost($source))
                 && ! in_array($source->pdf_status, [DocumentIndexer::QUEUED, DocumentIndexer::RUNNING], true)));
 
         if ($rebuilt) {

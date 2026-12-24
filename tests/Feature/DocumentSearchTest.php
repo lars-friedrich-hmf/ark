@@ -213,6 +213,22 @@ class DocumentSearchTest extends TestCase
         $this->assertSame(1, $index->search($source->id, ['boiling'], 0, 10)['total']);
     }
 
+    public function test_an_archive_is_read_again_when_the_index_has_lost_its_documents(): void
+    {
+        $this->fakePdfText();
+        $source = $this->archive();
+        app(DocumentIndexer::class)->run($source);
+
+        $this->artisan('ark:index-documents --now')->expectsOutputToContain('0 Quelle(n)')->assertSuccessful();
+
+        // The file was deleted by hand: the index is new and empty, the source still counts as read.
+        app(DocumentIndex::class)->reset();
+        $this->assertSame(0, app(DocumentIndex::class)->search($source->id, ['boiling'], 0, 10)['total']);
+
+        $this->artisan('ark:index-documents --now')->expectsOutputToContain('1 Quelle(n)')->assertSuccessful();
+        $this->assertSame(1, app(DocumentIndex::class)->search($source->id, ['boiling'], 0, 10)['total']);
+    }
+
     public function test_a_broken_index_does_not_break_the_search(): void
     {
         Article::factory()->create(['title' => 'Kartoffeln lagern', 'body' => 'Kühl und dunkel.']);

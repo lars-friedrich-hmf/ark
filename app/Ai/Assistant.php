@@ -83,20 +83,21 @@ class Assistant
     {
         $candidates = [];
 
+        $terms = [];
+
         foreach ($sources as $source) {
-            $query = $keywords[$source->language] ?? $keywords[''] ?? '';
-            if ($query === '') {
-                continue;
-            }
+            $terms[$source->id] = SearchTerms::from($keywords[$source->language] ?? $keywords[''] ?? '');
+        }
 
-            $terms = SearchTerms::from($query);
+        $hits = $this->hits($sources, $terms);
 
-            foreach ($this->hits($source, $terms) as $position => $hit) {
-                $score = $this->score($hit, $terms, $position, $source);
+        foreach ($sources as $source) {
+            foreach ($hits[$source->id] ?? [] as $position => $hit) {
+                $score = $this->score($hit, $terms[$source->id], $position, $source);
 
                 // One search word somewhere in the text is no reason to hand a page to the model.
                 if ($score !== null) {
-                    $candidates[] = ['source' => $source, 'hit' => $hit, 'terms' => $terms, 'score' => $score];
+                    $candidates[] = ['source' => $source, 'hit' => $hit, 'terms' => $terms[$source->id], 'score' => $score];
                 }
             }
         }
@@ -133,20 +134,36 @@ class Assistant
      * of a text that well, so words are dropped from the end until the source has given enough.
      * The most important word comes first, the model is asked for that order.
      *
-     * @param  list<string>  $terms
-     * @return list<SearchResult>
+     * @param  Collection<int, Source>  $sources
+     * @param  array<int, list<string>>  $terms  by source id
+     * @return array<int, list<SearchResult>> by source id
      */
-    private function hits(Source $source, array $terms): array
+    private function hits(Collection $sources, array $terms): array
     {
         $hits = [];
 
-        for ($count = min(count($terms), 3); $count >= 1 && count($hits) < self::HITS_PER_SOURCE; $count--) {
-            foreach ($this->search->top($source, implode(' ', array_slice($terms, 0, $count)), self::HITS_PER_SOURCE)->items as $hit) {
-                $hits[$hit->targetId] ??= $hit;
+        // Each round asks all sources that still lack hits at once, with one search word fewer.
+        for ($count = 3; $count >= 1; $count--) {
+            $queries = [];
+
+            foreach ($sources as $source) {
+                $words = $terms[$source->id] ?? [];
+
+                if (count($words) >= $count && count($hits[$source->id] ?? []) < self::HITS_PER_SOURCE) {
+                    $queries[$source->id] = implode(' ', array_slice($words, 0, $count));
+                }
+            }
+
+            $asked = $sources->filter(fn (Source $source) => isset($queries[$source->id]));
+
+            foreach ($this->search->top($asked, $queries, self::HITS_PER_SOURCE) as $id => $results) {
+                foreach ($results->items as $hit) {
+                    $hits[$id][$hit->targetId] ??= $hit;
+                }
             }
         }
 
-        return array_values($hits);
+        return array_map(array_values(...), $hits);
     }
 
     /**

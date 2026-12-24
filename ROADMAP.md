@@ -414,6 +414,20 @@ Geprüft:
 
 Nicht geprüft: Neuaufbau und Suchtempo auf dem NAS (Festplatten, 8 GB, über zwei Millionen Seiten), der Anteil von Kiwix an den 65 Sekunden der KI-Frage, der PDF-Klick in Safari und Firefox und ohne zweite Adresse. Deutsche Wortformen findet die PDF-Suche nicht mehr über den Wortanfang.
 
+### Suche: Archive gleichzeitig abfragen (24.12.2026)
+
+Anlass, vom Nutzer von der Referenzinstallation mit 76 freigegebenen Quellen gemeldet, nach dem Update vom Vortag: erste Suche nach „Water“ fast eine Minute, dabei „Mathematics Q&A“ und zweimal „Wikipedia“ als nicht erreichbar gemeldet, zweite Suche rund 5 Sekunden ohne Meldung. `ark:search-timing "water"` (nach der Suche im Browser): Einträge zusammen 5,1 s, PDF-Seiten 4,0 s. `ark:search-timing "earth"` (neues Wort): Einträge 15,5 s, PDF-Seiten 1,3 s. Die PDF-Suche ist damit nicht mehr der Engpass, sondern Kiwix auf Festplatten beim ersten Lesen, und ARK fragte ein Archiv nach dem anderen.
+
+Umgesetzt: Suche und KI fragen bis zu vier Archive gleichzeitig. Die KI stellt ihre bis zu drei Runden je Runde an alle Quellen zugleich. Zeitlimit je Archiv von 4 auf 10 Sekunden, damit ein großes Archiv beim ersten Lesen nicht als nicht erreichbar gilt. Der stündliche Lauf liest Archive neu ein, deren Dokumente im Index fehlen (Indexdatei von Hand gelöscht).
+
+Geprüft:
+
+- `php artisan test`: 145 Tests bestanden, einer neu (Neueinlesen nach verlorenem Index). Die vorhandenen Tests zu nicht erreichbaren Archiven laufen unverändert über den neuen Weg.
+- Nachgestelltes Kiwix, das je Suche 0,5 Sekunden braucht, sieben Archive: nacheinander 3,57 s, zu viert gleichzeitig 1,04 s.
+- Gegen das echte lokale Kiwix: Suche „chlorine“ unverändert 106 Treffer, KI-Frage zum Chlor mit Fundstellen nach 0,9 s und Beleg aus dem PDF.
+
+Nicht geprüft: der Gewinn auf dem NAS. Dort teilen sich zwei Prozessorkerne und Festplatten die Arbeit, der Faktor wird kleiner sein als im Versuch.
+
 ## Phase 4 · Erste öffentliche Version
 
 - [ ] Frische Installation in leerer Umgebung ausschließlich nach README. Jeden manuellen Zusatzschritt nachtragen. Teststatus für DSM und generische Docker-Installation separat ausweisen.

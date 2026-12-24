@@ -32,7 +32,10 @@ return [
     */
     'kiwix' => [
         'url' => rtrim((string) env('KIWIX_URL', ''), '/'),
-        'timeout' => (float) env('KIWIX_TIMEOUT', 4),
+        // Per search of one archive. A large archive on a hard disk that has not been read for a while needs several seconds.
+        'timeout' => (float) env('KIWIX_TIMEOUT', 10),
+        // Archives searched side by side. kiwix-serve works with four threads by default.
+        'concurrency' => (int) env('KIWIX_CONCURRENCY', 4),
     ],
 
     /*
